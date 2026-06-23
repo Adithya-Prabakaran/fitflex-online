@@ -1,75 +1,209 @@
-# FitFlex
+# 🏋️ FitFlex — Health & Wellness Tracker
+### AI Meal Planning · Live Nutrition Data · Workout Logging · Progress Dashboard
 
-A full-stack health & wellness tracker: live nutrition lookups, an AI-generated meal planner,
-a workout tracker backed by a real exercise database, and a progress dashboard with weight/BMI
-and calorie trend charts.
+![HTML](https://img.shields.io/badge/Frontend-HTML%2FCSS%2FJS-orange?style=for-the-badge&logo=html5&logoColor=white)
+![Node.js](https://img.shields.io/badge/Backend-Node.js%2018%2B-green?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/Database-MongoDB-brightgreen?style=for-the-badge&logo=mongodb&logoColor=white)
+![Netlify](https://img.shields.io/badge/Deployed-Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
+![Gemini](https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
 
-**Stack:** vanilla HTML/CSS/JS frontend · Netlify Functions (Node) backend · MongoDB (Mongoose) · JWT auth
+## 📌 Overview
 
-## Features
+**FitFlex is a full-stack health and wellness web app** — built to replace the spreadsheets, generic calorie apps, and disconnected tools most people cobble together to manage their fitness.
 
-| Feature | What it does | Backed by |
-|---|---|---|
-| **Calorie Tracker** | Type a meal in plain language ("2 boiled eggs and a cup of rice") and get calories + macros, logged per day | [Nutritionix API](https://www.nutritionix.com/business/api) |
-| **AI Meal Planner** | Generates a multi-day meal plan for your diet type/goal/calorie target, with a grocery list and tips | [Google Gemini](https://ai.google.dev/) (structured JSON output) |
-| **Workout Tracker** | Search a real exercise library, log sets/reps/weight per session, view history | [wger.de](https://wger.de/) exercise API (free, no key) |
-| **Progress Dashboard** | Log weight, see BMI + weight trend and a 14-day calorie intake chart | MongoDB + Chart.js |
-| **Profile / BMR-TDEE** | Auto-recalculates BMR/TDEE (Mifflin-St Jeor) whenever your stats change | MongoDB |
+It connects five core features under one account: a live nutrition-backed calorie tracker, an AI meal planner powered by Google Gemini, a searchable exercise library with workout logging, a progress dashboard with trend charts, and a smart profile that auto-calculates your TDEE and adjusts calorie targets based on your goal.
 
-## Project structure
+Deployed on Netlify with a serverless backend (Netlify Functions) and MongoDB Atlas for persistence.
 
+---
+
+## 🚀 Features
+
+### 1. 🍽️ Calorie Tracker (USDA FoodData Central + AI)
+Log meals by describing them in plain language — the tracker queries a live nutrition API to look up calories and macros for what you ate.
+
+- **Natural-language search:** type `"2 boiled eggs and a cup of rice"` and the analyzer breaks it into individual food items
+- **Live autocomplete** as you type, pulling real food names from the database
+- **Per-meal organisation:** entries are bucketed into Breakfast, Lunch, Snacks, and Dinner
+- **Macro breakdown:** each entry shows calories, protein, carbs, and fat
+- **Goal-adjusted daily target:** the remaining-calorie counter isn't just your raw TDEE — it subtracts 500 kcal for weight loss goals and adds 300 kcal for muscle gain goals automatically
+- Works well for Indian home cooking (dosa, dal, roti) alongside packaged and international foods
+
+### 2. 🤖 AI Meal Planner (Google Gemini)
+Generate a full multi-day meal plan tailored to your macros, cuisine preference, dietary restrictions, and fitness goal — in one click.
+
+| Parameter | Options |
+| :--- | :--- |
+| **Cuisine** | Indian, South Indian, North Indian, Western, Mediterranean, East Asian, Middle Eastern, Mexican |
+| **Diet type** | Balanced, Vegetarian, Vegan, Keto, High-protein, Mediterranean |
+| **Goal** | Weight loss, Maintenance, Muscle gain |
+| **Days** | 1 – 7 |
+| **Meals/day** | 2 – 6 |
+| **Allergies/dislikes** | Free-text, comma-separated |
+
+Additional features:
+- **Real dish names** — produces actual meals (Chicken Tikka Masala, Oats Upma), not generic ingredient lists
+- **Per-day calorie and macro totals** shown inline
+- **Meal swapping** — click the × on any meal to get AI-generated replacement suggestions; or type a custom swap and get live nutritional info for it
+- **Grocery list** auto-generated from the entire plan, organised by ingredient
+- Daily calorie target is pre-filled from your TDEE profile
+- AI disclaimer shown prominently — values are estimates, not medical advice
+
+### 3. 🏋️ Workout Tracker
+Build a session from a real exercise library, log it, and review your history.
+
+- **Exercise library** sourced from a backend API — searchable by name and filterable by category (Strength, Cardio, Stretching, Plyometrics, Calisthenics, Olympic Weightlifting)
+- **Smart session form:** strength exercises show sets/reps/weight fields; cardio exercises switch to duration/distance/speed fields automatically
+- **Auto-estimated calorie burn** calculated from workout duration and your body weight (fetched from your profile), editable before logging
+- **Workout history** panel shows recent sessions with exercise list and calorie burn summary
+- **Weekly summary** pulled into the dashboard: sessions logged this week + total estimated calories burned
+
+### 4. 📊 Progress Dashboard
+A single-view overview of your key health metrics and trends.
+
+- **Vitals strip:** current weight, BMI, daily TDEE, and today's calorie intake — all loaded live from the database
+- **Weight + BMI trend chart:** dual-axis line chart (Chart.js) over up to 60 logged entries
+- **Calorie intake chart:** 14-day bar chart of daily intake pulled from the food log
+- **Quick weight log:** add today's weight directly from the dashboard without going to the profile page
+- **Workout summary card:** this-week session count and estimated calories burned
+
+### 5. 👤 Smart Profile
+Your profile isn't just a settings page — it powers the calculations across every other tool.
+
+- Stores: name, email, age, gender, height, weight, activity level, fitness goal
+- **Live BMI preview** shown as you type height and weight, with interpretation (Underweight / Normal / Overweight / Obese)
+- **TDEE auto-calculation** using Mifflin-St Jeor BMR × activity multiplier, updating everywhere on save
+- Saving the profile **automatically logs today's weight** to the progress chart — no duplicate entry needed
+- Email is read-only after account creation to prevent identity conflicts
+
+### 6. 🔐 Auth System (JWT + bcrypt)
+- **Sign-up** collects name, email, age, gender, and a strong password (enforced: uppercase + lowercase + digit + special character, 8+ chars)
+- Passwords hashed server-side with bcrypt before storage
+- **JWT tokens** stored in `localStorage`; every API call is authenticated via `Authorization: Bearer` header
+- `auth-nav.js` shared across all pages: dynamically shows Login/Sign Up vs. the user's name + Logout depending on session state
+- The hero CTA on the home page switches from "Get started free" to "Go to your dashboard" when a token is detected
+
+---
+
+## 🗂️ Project Structure
+
+```text
+Fitflex-App/
+├── home_page.html          ← Landing page with feature overview
+├── login_page.html         ← Login form (JWT auth)
+├── signup_page.html        ← Registration form
+├── dashboard.html          ← Progress dashboard (weight/BMI/calorie charts)
+├── calorie-tracker.html    ← Daily food log with USDA nutrition lookup
+├── Ver1.html               ← AI Meal Planner (Gemini-powered)
+├── workout.html            ← Exercise library + session builder + history
+├── edit_profile.html       ← User profile, TDEE settings, BMI preview
+├── css/
+│   └── app.css             ← Shared design system (tokens, components)
+├── js/
+│   └── auth-nav.js         ← Shared auth state + nav rendering
+├── netlify/
+│   └── functions/          ← Serverless API endpoints (Node.js)
+├── images/                 ← Logo, backgrounds, feature visuals
+├── netlify.toml            ← Build config + /api/* redirect rules
+└── package.json            ← Dependencies (Mongoose, bcrypt, JWT, Gemini SDK)
 ```
-/css/app.css              design system (CSS variables, components)
-/js/auth-nav.js           shared nav/auth-state script used by every page
-/models/                  Mongoose schemas (User, Calorie, WeightLog, WorkoutLog, FoodLog)
-/netlify/functions/       serverless API endpoints (see table below)
-*.html                    pages
+
+---
+
+## ⚙️ Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | Vanilla HTML, CSS, JavaScript |
+| **Fonts** | Space Grotesk, Inter, JetBrains Mono (Google Fonts) |
+| **Charts** | Chart.js 4 |
+| **Backend** | Node.js 18+ — Netlify Serverless Functions |
+| **Database** | MongoDB Atlas via Mongoose |
+| **Auth** | JWT (`jsonwebtoken`) + bcrypt password hashing |
+| **AI** | Google Gemini (`@google/generative-ai`) |
+| **Nutrition API** | USDA FoodData Central |
+| **Deployment** | Netlify (static frontend + functions) |
+
+---
+
+## ⚠️ Installation & Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Adithya-Prabakaran/Fitflex-App.git
+cd Fitflex-App
 ```
 
-### API endpoints (Netlify Functions, exposed at `/api/*`)
+### 2. Install dependencies
 
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/api/signup`, `/api/login`, `/api/logout` | POST | auth |
-| `/api/user-profile`, `/api/update-profile` | GET / POST | profile + BMR/TDEE recalculation |
-| `/api/user-tdee` | GET | current TDEE |
-| `/api/nutrition-search` | GET / POST | Nutritionix autocomplete + natural-language nutrient lookup |
-| `/api/log-food`, `/api/food-log`, `/api/delete-food-entry` | POST / GET / POST | daily food log CRUD |
-| `/api/generate-meal-plan` | POST | Gemini-generated structured meal plan |
-| `/api/exercises` | GET | wger.de exercise search/browse proxy |
-| `/api/log-workout`, `/api/workout-history` | POST / GET | workout session CRUD |
-| `/api/log-weight`, `/api/weight-history` | POST / GET | weight/BMI log for the dashboard |
+```bash
+npm install
+```
 
-## Setup
+### 3. Configure environment variables
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
+Create a `.env` file in the root (already gitignored):
 
-2. **Environment variables** — copy `.env.example` to `.env` for local dev (or set these directly
-   in Netlify's site settings → Environment variables for deployment):
-   - `MONGODB_URI` — a MongoDB Atlas (or local) connection string
-   - `JWT_SECRET` — any long random string
-   - `NUTRITIONIX_APP_ID` / `NUTRITIONIX_APP_KEY` — free at nutritionix.com/business/api
-   - `GEMINI_API_KEY` — free at aistudio.google.com/app/apikey
-   - `GEMINI_MODEL` (optional) — defaults to `gemini-2.5-flash`; override if Google retires that name
+```env
+MONGODB_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_jwt_secret_key
+GEMINI_API_KEY=your_google_gemini_api_key
+```
 
-3. **Run locally with the Netlify CLI** (recommended — it serves the static files *and* the
-   functions together, matching production):
-   ```bash
-   npm install -g netlify-cli
-   netlify dev
-   ```
+### 4. Run locally with Netlify CLI
 
-4. **Deploy** — push to GitHub and connect the repo in Netlify. `netlify.toml` already points
-   the build at the repo root and `netlify/functions`.
+```bash
+npm install -g netlify-cli
+netlify dev
+```
 
-## Notes on the rebuild
+This starts the frontend and serverless functions together on `http://localhost:8888`.
 
-- The old calorie tracker and meal planner read from a static CSV imported into MongoDB
-  (`Meal_Planner_Dataset.csv` / `insert.js` / `FoodItem` model). These have been removed in favor
-  of live API calls, so food data is no longer capped to ~a few hundred hardcoded items.
-- The old `server.js` (a plain Express + express-session app) was dead code left over from before
-  the migration to Netlify Functions + JWT auth — it's been removed.
-- All API keys are kept server-side inside Netlify Functions; the frontend never sees them.
+---
+
+## 🌐 Deployment
+
+The project is pre-configured for Netlify:
+
+- `netlify.toml` sets the publish directory to `.` (HTML files in root)
+- Functions live in `netlify/functions/`
+- All `/api/*` routes are redirected to `/.netlify/functions/:splat`
+- Root `/` redirects to `home_page.html`
+
+Push to your connected GitHub repo and Netlify handles the rest. Set your environment variables in **Site settings → Environment variables** in the Netlify dashboard.
+
+---
+
+## 📋 API Endpoints
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/api/signup` | POST | Register a new user |
+| `/api/login` | POST | Authenticate and return JWT |
+| `/api/user-profile` | GET | Fetch authenticated user's profile |
+| `/api/update-profile` | POST | Save profile changes + auto-log weight |
+| `/api/user-tdee` | GET | Return calculated TDEE and goal |
+| `/api/nutrition-search` | GET / POST | Search USDA food database / AI-parse a meal description |
+| `/api/log-food` | POST | Save a food entry to today's log |
+| `/api/food-log` | GET | Fetch today's entries or 14-day daily series |
+| `/api/delete-food-entry` | POST | Remove a logged food item |
+| `/api/log-weight` | POST | Log a weight entry with auto-BMI calculation |
+| `/api/weight-history` | GET | Fetch weight/BMI history for trend chart |
+| `/api/exercises` | GET | Search exercise library by name or category |
+| `/api/workout-history` | GET | Fetch recent workout sessions |
+
+---
+
+## 🔮 Future Roadmap
+
+- [ ] **Barcode scanner** for instant packaged food lookup
+- [ ] **Water intake tracker** alongside the daily calorie log
+- [ ] **Custom exercise creation** — add exercises not in the library
+- [ ] **Export to CSV/PDF** — download food logs and progress history
+- [ ] **Streaks and milestones** — gamify consistency
+- [ ] **Mobile PWA** — installable app with offline support
+
+---
+
+*Project developed by Adithya Prabakaran*
