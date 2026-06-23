@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calorie Tracker - FitFlex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+  <style>
+    .search-row { display: flex; gap: 10px; }
+    .search-row .field { flex: 1; margin-bottom: 0; position: relative; }
+    .search-row select { width: 140px; }
+
+    .suggest-list {
+      position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+      box-shadow: var(--shadow); max-height: 220px; overflow-y: auto; z-index: 30; display: none;
+    }
+    .suggest-item { padding: 9px 12px; cursor: pointer; font-size: .88rem; }
+    .suggest-item:hover { background: var(--brand-tint); }
+
+    .preview-card {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 8px;
+      background: var(--paper);
+    }
+    .preview-card .meta { font-size: .78rem; color: var(--muted); }
+    .preview-card .macros { font-family: var(--font-mono); font-size: .78rem; color: var(--ink-soft); }
+
+    .meal-section { margin-bottom: 16px; }
+    .meal-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .meal-header h3 { margin: 0; }
+    .meal-header .total { font-family: var(--font-mono); color: var(--brand); font-weight: 600; }
+    .food-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .9rem;
+    }
+    .food-row:last-child { border-bottom: none; }
+    .food-row .qty { color: var(--muted); font-size: .8rem; }
+    .remove-btn { background: var(--danger); width: 22px; height: 22px; border-radius: 50%; padding: 0; font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Daily Calorie Tracker</h1>
+        <p class="lede">Backed by live nutrition data — describe what you ate in plain language and we'll work out the calories and macros.</p>
+      </div>
+
+      <div class="vitals-strip">
+        <div class="vitals-chip"><span class="k">Today's intake</span><span class="v" id="totalCalories">0 <small>kcal</small></span></div>
+        
+        <div class="vitals-chip"><span class="k">Daily Target</span><span class="v" id="tdeeValue">— <small>kcal</small></span></div>
+        
+        <div class="vitals-chip accent"><span class="k">Remaining</span><span class="v" id="remainingValue">—</span></div>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">Log a meal</span>
+        <h3>What did you eat?</h3>
+        <div class="search-row">
+          <div class="field">
+            <input type="text" id="foodInput" placeholder='Try "2 boiled eggs and a cup of rice"' autocomplete="off" />
+            <div class="suggest-list" id="suggestList"></div>
+          </div>
+          <select id="mealType">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="snacks">Snacks</option>
+            <option value="dinner">Dinner</option>
+          </select>
+          <button id="analyzeBtn">Analyze</button>
+        </div>
+        <p class="text-sm text-muted mt-1">Powered by USDA FoodData Central + AI — works great for Indian home cooking too. Be specific about quantity for best results.</p>
+
+        <div id="previewWrap" class="mt-2" style="display:none;">
+          <h3 class="text-sm" style="margin-bottom:8px;">Found these — add what applies:</h3>
+          <div id="previewList"></div>
+        </div>
+        <p class="text-sm" id="analyzeError" style="color:var(--danger); display:none;"></p>
+      </div>
+
+      <div class="card mt-2" id="loading" style="display:none;">
+        <div class="skeleton-line" style="margin-bottom:10px;"></div>
+        <div class="skeleton-line" style="width:80%;"></div>
+      </div>
+
+      <div class="card mt-2">
+        <span class="eyebrow">Today</span>
+        <h3>Meal log</h3>
+        <div id="mealsContainer"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let token = null;
+    const MEALS = ['breakfast', 'lunch', 'snacks', 'dinner'];
+    let todayEntries = [];
+    let pendingFoods = [];
+    const today = new Date().toISOString().slice(0, 10);
+    
+    // NEW: We store the modified target calorie count, not just base TDEE
+    let dailyTargetCalories = null; 
+
+    document.addEventListener('DOMContentLoaded', function () {
+      token = requireAuth();
+      if (!token) return;
+
+      document.getElementById('analyzeBtn').addEventListener('click', analyzeFood);
+      document.getElementById('foodInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); analyzeFood(); } });
+
+      let debounce;
+      document.getElementById('foodInput').addEventListener('input', (e) => {
+        clearTimeout(debounce);
+        const val = e.target.value;
+        debounce = setTimeout(() => fetchSuggestions(val), 280);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-row')) document.getElementById('suggestList').style.display = 'none';
+      });
+
+      fetchUserTDEE();
+      loadTodayLog();
+    });
+
+    function authHeaders(extra = {}) { return { Authorization: `Bearer ${token}`, ...extra }; }
+
+    async function fetchSuggestions(query) {
+      const list = document.getElementById('suggestList');
+      if (!query || query.trim().length < 2) { list.style.display = 'none'; return; }
+      try {
+        const res = await fetch(`/api/nutrition-search?query=${encodeURIComponent(query.trim())}`, { headers: authHeaders() });
+        const data = await res.json();
+        const names = [...(data.common || []).map(f => f.name), ...(data.branded || []).map(f => f.name)];
+        if (names.length === 0) { list.style.display = 'none'; return; }
+        list.innerHTML = names.slice(0, 8).map(n => `<div class="suggest-item">${escapeHtml(n)}</div>`).join('');
+        list.style.display = 'block';
+        list.querySelectorAll('.suggest-item').forEach(item => {
+          item.addEventListener('click', () => {
+            document.getElementById('foodInput').value = item.textContent;
+            list.style.display = 'none';
+          });
+        });
+      } catch (err) {
+        console.error('Suggestion fetch failed:', err);
+      }
+    }
+
+    async function analyzeFood() {
+      const input = document.getElementById('foodInput');
+      const errorEl = document.getElementById('analyzeError');
+      const query = input.value.trim();
+      errorEl.style.display = 'none';
+      document.getElementById('suggestList').style.display = 'none';
+
+      if (!query) return;
+
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = 'Analyzing…';
+
+      try {
+        const res = await fetch('/api/nutrition-search', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not analyze that food.');
+
+        pendingFoods = data.foods || [];
+        renderPreview();
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+        document.getElementById('previewWrap').style.display = 'none';
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Analyze';
+      }
+    }
+
+    function renderPreview() {
+      const wrap = document.getElementById('previewWrap');
+      const list = document.getElementById('previewList');
+      if (pendingFoods.length === 0) { wrap.style.display = 'none'; return; }
+      wrap.style.display = 'block';
+
+      list.innerHTML = pendingFoods.map((f, i) => `
+        <div class="preview-card">
+          <div>
+            <div>${escapeHtml(f.name)}</div>
+            <div class="meta">${f.servingQty || ''} ${escapeHtml(f.servingUnit || '')}</div>
+          </div>
+          <div class="flex">
+            <span class="macros">${f.calories} kcal · P${f.protein} C${f.carbs} F${f.fat}</span>
+            <button onclick="confirmAddFood(${i})">Add</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function confirmAddFood(index) {
+      const food = pendingFoods[index];
+      const meal = document.getElementById('mealType').value;
+      try {
+        const res = await fetch('/api/log-food', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            date: today, meal, name: food.name,
+            servingQty: food.servingQty, servingUnit: food.servingUnit,
+            calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat
+          })
+        });
+        if (!res.ok) throw new Error('Failed to save entry');
+        pendingFoods.splice(index, 1);
+        renderPreview();
+        if (pendingFoods.length === 0) {
+          document.getElementById('foodInput').value = '';
+        }
+        loadTodayLog();
+      } catch (err) {
+        console.error(err);
+        alert('Could not save that entry. Please try again.');
+      }
+    }
+
+    // NEW: Modified to fetch TDEE *and* Goal, and calculate the true daily target
+    async function fetchUserTDEE() {
+      try {
+        const res = await fetch('/api/user-tdee', { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        
+        const baseTDEE = Math.round(data.tdee);
+        const goal = data.goal || 'maintenance';
+
+        dailyTargetCalories = baseTDEE; 
+        
+        if (goal === 'weight loss') {
+            dailyTargetCalories -= 500;
+        } else if (goal === 'muscle gain') {
+            dailyTargetCalories += 300;
+        }
+
+        document.getElementById('tdeeValue').innerHTML = `${dailyTargetCalories} <small>kcal</small>`;
+        
+        updateRemaining();
+      } catch (err) { console.error('Error fetching TDEE:', err); }
+    }
+
+    function updateRemaining() {
+      if (dailyTargetCalories == null) return;
+      const total = todayEntries.reduce((s, e) => s + e.calories, 0);
+      const remaining = Math.round(dailyTargetCalories - total);
+      const el = document.getElementById('remainingValue');
+      el.innerHTML = `${remaining} <small>kcal</small>`;
+      el.style.color = remaining < 0 ? 'var(--danger)' : '';
+    }
+
+    async function loadTodayLog() {
+      document.getElementById('loading').style.display = 'block';
+      try {
+        const res = await fetch(`/api/food-log?date=${today}`, { headers: authHeaders() });
+        if (res.status === 401) { logout(); return; }
+        const data = await res.json();
+        todayEntries = data.entries || [];
+        renderMeals();
+        updateRemaining();
+      } catch (err) {
+        console.error('Failed to load food log:', err);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    function renderMeals() {
+      const container = document.getElementById('mealsContainer');
+      const total = todayEntries.reduce((s, e) => s + e.calories, 0);
+      document.getElementById('totalCalories').innerHTML = `${total} <small>kcal</small>`;
+
+      container.innerHTML = MEALS.map(meal => {
+        const entries = todayEntries.filter(e => e.meal === meal);
+        const mealTotal = entries.reduce((s, e) => s + e.calories, 0);
+        return `
+          <div class="meal-section">
+            <div class="meal-header">
+              <h3>${meal.charAt(0).toUpperCase() + meal.slice(1)}</h3>
+              <span class="total">${mealTotal} kcal</span>
+            </div>
+            ${entries.length === 0
+              ? `<p class="text-sm text-muted">Nothing logged yet.</p>`
+              : entries.map(e => `
+                <div class="food-row">
+                  <div>
+                    <div>${escapeHtml(e.name)}</div>
+                    <div class="qty">${e.servingQty || ''} ${escapeHtml(e.servingUnit || '')} · ${e.calories} kcal</div>
+                  </div>
+                  <button class="remove-btn" onclick="removeEntry('${e._id}')">×</button>
+                </div>
+              `).join('')
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function removeEntry(id) {
+      try {
+        await fetch('/api/delete-food-entry', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ id })
+        });
+        loadTodayLog();
+      } catch (err) {
+        console.error('Failed to remove entry:', err);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>

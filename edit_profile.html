@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitFlex - Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+  <style>
+    input[readonly] { background: var(--paper); color: var(--muted); cursor: not-allowed; }
+    #bmi-result { font-family: var(--font-mono); font-weight: 600; margin: -6px 0 16px; font-size: .88rem; }
+    .message {
+      margin-top: 16px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: .9rem; display: none;
+    }
+    .message.success { background: var(--brand-tint); color: var(--brand-dark); }
+    .message.error { background: var(--danger-tint); color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-wrap narrow">
+      <div class="page-head">
+        <h1>My Profile</h1>
+        <p class="lede">Your stats power BMR/TDEE calculations across the calorie tracker, meal planner, and dashboard.</p>
+      </div>
+
+      <div class="card">
+        <form id="profileForm">
+          <div class="field">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" placeholder="Your name" required>
+          </div>
+
+          <div class="field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" required readonly>
+          </div>
+
+          <div class="field field-row">
+            <div>
+              <label for="age">Age</label>
+              <input type="number" id="age" name="age" placeholder="Years" required>
+            </div>
+            <div>
+              <label for="gender">Gender</label>
+              <select id="gender" name="gender" required>
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="non-binary">Non-binary</option>
+                <option value="prefer-not-to-say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field field-row">
+            <div>
+              <label for="height">Height (cm)</label>
+              <input type="number" id="height" name="height" placeholder="170">
+            </div>
+            <div>
+              <label for="weight">Weight (kg)</label>
+              <input type="number" id="weight" name="weight" placeholder="70">
+            </div>
+          </div>
+
+          <div id="bmi-result"></div>
+
+          <div class="field field-row">
+            <div>
+              <label for="activity">Activity level</label>
+              <select id="activity" name="activityLevel">
+                <option value="Sedentary">Sedentary (little or no exercise)</option>
+                <option value="Lightly active">Lightly active (1–3 days/week)</option>
+                <option value="Moderately active">Moderately active (3–5 days/week)</option>
+                <option value="Very active">Very active (6–7 days/week)</option>
+                <option value="Extra active">Extra active (hard exercise + physical job)</option>
+              </select>
+            </div>
+            <div>
+              <label for="goal">Fitness Goal</label>
+              <select id="goal" name="goal">
+                <option value="weight loss">Weight loss</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="muscle gain">Muscle gain</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="block" id="saveBtn">Save Changes</button>
+          <div id="message" class="message"></div>
+        </form>
+      </div>
+
+      <p class="text-sm text-muted mt-2">Saving updates your TDEE automatically and logs today's weight to your <a href="dashboard.html">progress dashboard</a>.</p>
+    </div>
+  </main>
+
+  <script>
+    let token = null;
+
+    document.addEventListener('DOMContentLoaded', function () {
+      token = requireAuth();
+      if (!token) return;
+      fetchUserProfile();
+      document.getElementById('profileForm').addEventListener('submit', handleProfileUpdate);
+      document.getElementById('height').addEventListener('input', calculateBMI);
+      document.getElementById('weight').addEventListener('input', calculateBMI);
+    });
+
+    async function fetchUserProfile() {
+      try {
+        const response = await fetch('/api/user-profile', { headers: { 'Authorization': `Bearer ${token}` } });
+        if (response.status === 401) { logout(); return; }
+        if (!response.ok) throw new Error('Failed to fetch profile');
+        const userData = await response.json();
+
+        document.getElementById('name').value = userData.name || '';
+        document.getElementById('email').value = userData.email || '';
+        document.getElementById('age').value = userData.age || '';
+        document.getElementById('gender').value = userData.gender || '';
+        document.getElementById('height').value = userData.height || '';
+        document.getElementById('weight').value = userData.weight || '';
+        
+        if (userData.activityLevel) document.getElementById('activity').value = userData.activityLevel;
+        
+        // Bulletproof dropdown selection
+        if (userData.goal) {
+          const normalizedGoal = userData.goal.toLowerCase();
+          const goalSelect = document.getElementById('goal');
+          const optionExists = Array.from(goalSelect.options).some(opt => opt.value === normalizedGoal);
+          if (optionExists) {
+            goalSelect.value = normalizedGoal;
+          }
+        }
+
+        calculateBMI();
+      } catch (error) {
+        console.error('Error fetching profile:', error);
+        showMessage('Failed to load profile data.', 'error');
+      }
+    }
+
+    async function handleProfileUpdate(event) {
+      event.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+
+      const weightValue = parseFloat(document.getElementById('weight').value);
+
+      const profileData = {
+        name: document.getElementById('name').value,
+        age: document.getElementById('age').value,
+        gender: document.getElementById('gender').value,
+        height: document.getElementById('height').value,
+        weight: document.getElementById('weight').value,
+        activityLevel: document.getElementById('activity').value,
+        goal: document.getElementById('goal').value // Saving the goal
+      };
+
+      try {
+        const response = await fetch('/api/update-profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(profileData)
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Failed to update profile');
+
+        if (weightValue > 0) {
+          fetch('/api/log-weight', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ weight: weightValue })
+          }).catch(err => console.error('Weight log failed:', err));
+        }
+
+        showMessage(result.message || 'Profile updated successfully!', 'success');
+      } catch (error) {
+        console.error('Error updating profile:', error);
+        showMessage(error.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Changes';
+      }
+    }
+
+    function calculateBMI() {
+      const height = document.getElementById('height').value;
+      const weight = document.getElementById('weight').value;
+      const bmiResultEl = document.getElementById('bmi-result');
+
+      if (height > 0 && weight > 0) {
+        const heightInMeters = height / 100;
+        const bmi = (weight / (heightInMeters * heightInMeters)).toFixed(1);
+        bmiResultEl.textContent = `BMI: ${bmi} — ${interpretBMI(bmi)}`;
+      } else {
+        bmiResultEl.textContent = '';
+      }
+    }
+
+    function interpretBMI(bmi) {
+      if (bmi < 18.5) return 'Underweight';
+      if (bmi < 24.9) return 'Normal weight';
+      if (bmi < 29.9) return 'Overweight';
+      return 'Obese';
+    }
+
+    function showMessage(text, type) {
+      const messageElement = document.getElementById('message');
+      messageElement.textContent = text;
+      messageElement.className = 'message ' + type;
+      messageElement.style.display = 'block';
+      setTimeout(() => { messageElement.style.display = 'none'; }, 3000);
+    }
+  </script>
+</body>
+</html>

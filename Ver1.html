@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Meal Planner - FitFlex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+  <style>
+    /* ── Day / meal cards ── */
+    .day-card { margin-bottom: 24px; }
+    .day-card > h3 { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+    .day-total { font-family: var(--font-mono); font-size: .85rem; color: var(--brand); font-weight: 600; }
+
+    .meal-block { padding: 14px 0; border-bottom: 1px solid var(--line); position: relative; }
+    .meal-block:last-child { border-bottom: none; }
+
+    .meal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .meal-title-wrap { flex: 1; }
+    .meal-dish   { font-weight: 700; font-size: 1rem; color: var(--ink); }
+    .meal-slot   { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 1px; }
+    .meal-macros { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); white-space: nowrap; }
+
+    /* Component items list */
+    .meal-items  { margin: 8px 0 0; padding-left: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+    .meal-item   {
+      display: inline-flex; align-items: center;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 20px; padding: 3px 12px;
+      font-size: .82rem; color: var(--ink-soft);
+    }
+
+    /* Remove whole meal */
+    .remove-meal-btn {
+      background: transparent; border: none; cursor: pointer;
+      color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px;
+      opacity: 0;
+      transition: opacity .15s, color .15s;
+      align-self: flex-start; margin-top: 2px;
+    }
+    .meal-block:hover .remove-meal-btn { opacity: 1; }
+    .remove-meal-btn:hover { color: var(--danger); }
+
+    /* ── Replacement modal ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal {
+      background: var(--bg); border-radius: 14px;
+      padding: 28px; max-width: 480px; width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    .modal h4 { margin: 0 0 4px; font-size: 1.05rem; }
+    .modal .subtitle { color: var(--muted); font-size: .85rem; margin-bottom: 20px; }
+    .suggestion-card {
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .suggestion-card:hover { border-color: var(--brand); background: var(--surface); }
+    .suggestion-card .s-name { font-weight: 600; }
+    .suggestion-card .s-meta { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+    .modal-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+    .modal-spinner { text-align: center; padding: 24px 0; color: var(--muted); font-size: .9rem; }
+    .custom-swap-wrap { border-top: 1px solid var(--line); padding-top: 16px; }
+    .custom-result-card {
+      border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .custom-result-card .macros { font-family: var(--font-mono); font-size: .78rem; color: var(--muted); }
+
+    /* ── Grocery ── */
+    .grocery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 6px; }
+    .grocery-grid .pill { justify-content: flex-start; }
+
+    /* ── Progress ── */
+    .progress-wrap { margin: 16px 0 4px; }
+    .progress-label { font-size: .85rem; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .progress-track { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+    .progress-bar   { height: 100%; background: var(--brand); border-radius: 99px; transition: width .4s ease; width: 0%; }
+
+    /* ── Skeleton ── */
+    .skeleton-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-bottom: 20px; animation: pulse 1.4s ease-in-out infinite; }
+    .skeleton-line { background: var(--line); border-radius: 6px; height: 14px; margin-bottom: 12px; }
+    .skeleton-line.wide{width:70%} .skeleton-line.med{width:55%} .skeleton-line.short{width:35%}
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
+
+    /* ── Buttons ── */
+    #stopBtn { background:transparent; border:1px solid var(--danger); color:var(--danger); margin-left:10px; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:.9rem; }
+    #stopBtn:hover { background:var(--danger); color:#fff; }
+    .btn-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>AI Meal Planner</h1>
+        <p class="lede">Gets you real dishes — not ingredient lists. Click a meal's × to remove it and get a swap suggestion.</p>
+      </div>
+
+      <div style="
+        display:flex; align-items:flex-start; gap:10px;
+        background:#fefce8; border:1px solid #fde68a; border-radius:10px;
+        padding:12px 16px; margin-bottom:20px; font-size:.84rem; line-height:1.5; color:#78350f;">
+        <span style="font-size:1.1rem; flex-shrink:0; margin-top:1px;">⚠️</span>
+        <span>
+          <strong>AI-generated content — not medical or dietary advice.</strong>
+          Calorie and macro values are estimates produced by an AI model and may not be accurate.
+          Portion sizes, nutritional data, and meal suggestions can vary. Always consult a registered
+          dietitian or healthcare professional before making significant changes to your diet,
+          especially if you have a medical condition such as diabetes, kidney disease, or food allergies.
+        </span>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">Setup</span>
+        <h3>Plan parameters</h3>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cuisine">Cuisine Style</label>
+            <select id="cuisine">
+              <option value="Indian" selected>Indian</option>
+              <option value="South Indian">South Indian</option>
+              <option value="North Indian">North Indian</option>
+              <option value="Western">Western</option>
+              <option value="Mediterranean">Mediterranean</option>
+              <option value="East Asian">East Asian</option>
+              <option value="Middle Eastern">Middle Eastern</option>
+              <option value="Mexican">Mexican</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dietType">Diet Type</label>
+            <select id="dietType">
+              <option value="balanced">Balanced</option>
+              <option value="vegetarian">Vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="keto">Keto</option>
+              <option value="high-protein">High-protein</option>
+              <option value="mediterranean">Mediterranean</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goal">Goal</label>
+            <select id="goal">
+              <option value="weight loss">Weight loss</option>
+              <option value="maintenance" selected>Maintenance</option>
+              <option value="muscle gain">Muscle gain</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="calories">Daily Calories <span id="tdee-recommendation" class="text-sm text-muted"></span></label>
+            <input type="number" id="calories" placeholder="2000" />
+          </div>
+          <div class="field">
+            <label for="days">Number of days <span class="text-sm text-muted">(Max 7)</span></label>
+            <input type="number" id="days" value="1" min="1" max="7"
+              oninput="this.value=Math.min(7,Math.max(1,parseInt(this.value)||1))" />
+            <div class="text-sm text-muted" style="margin-top: 4px; font-size: 0.75rem;">Tip: repeat a 7-day plan to avoid API limits.</div>
+          </div>
+          <div class="field">
+            <label for="mealsPerDay">Meals per day</label>
+            <input type="number" id="mealsPerDay" value="4" min="2" max="6" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="allergies">Allergies (comma-separated)</label>
+            <input type="text" id="allergies" placeholder="e.g. peanuts, shellfish" />
+          </div>
+          <div class="field">
+            <label for="dislikes">Dislikes (comma-separated)</label>
+            <input type="text" id="dislikes" placeholder="e.g. mushrooms, brinjal" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="generateBtn" class="accent">Generate Meal Plan</button>
+          <button id="stopBtn" style="display:none;">✕ Stop</button>
+        </div>
+        <p class="text-sm" id="planError" style="color:var(--danger);display:none;margin-top:10px;"></p>
+
+        <div class="progress-wrap" id="progressWrap" style="display:none;">
+          <div class="progress-label">
+            <span id="progressText">Generating day 1…</span>
+            <span id="progressFraction">0 / 0</span>
+          </div>
+          <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        </div>
+      </div>
+
+      <div id="planOutput" class="mt-2"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal">
+      <h4 id="modalTitle">Swap this meal</h4>
+      <p class="subtitle" id="modalSubtitle">Pick a replacement from the suggestions below.</p>
+      <div id="modalBody"><div class="modal-spinner">Getting suggestions…</div></div>
+
+      <div class="custom-swap-wrap mt-2">
+        <p class="text-sm" style="font-weight:600; margin-bottom:8px;">Or enter your own</p>
+        <div class="flex">
+          <input type="text" id="customDishInput" placeholder='e.g. "Paneer Bhurji with 2 rotis"' style="flex:1;" />
+          <button id="checkCustomBtn" class="secondary">Check</button>
+        </div>
+        <div id="customDishResult" class="mt-1"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button onclick="closeModal()" style="background:transparent;border:1px solid var(--line);padding:8px 18px;border-radius:8px;cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─── State ────────────────────────────────────────────────────────────────
+    let token        = null;
+    let stopFlag     = false;
+    let isGenerating = false;
+    let groceryItems = [];
+    let grocerySet   = new Set();
+    
+    let baseTDEE     = 2000; 
+    let lastBasePayload = null;
+    let pendingReplace  = null; 
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      token = requireAuth();
+      if (!token) return;
+      
+      fetchUserTDEE();
+      
+      document.getElementById('goal').addEventListener('change', updateCaloriesForGoal);
+      document.getElementById('generateBtn').addEventListener('click', startGeneration);
+      document.getElementById('stopBtn').addEventListener('click', () => { stopFlag = true; });
+      document.getElementById('modalBackdrop').addEventListener('click', e => {
+        if (e.target === document.getElementById('modalBackdrop')) closeModal();
+      });
+      document.getElementById('checkCustomBtn').addEventListener('click', checkCustomDish);
+      document.getElementById('customDishInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); checkCustomDish(); }
+      });
+    });
+
+    function authHeaders(extra = {}) { return { Authorization: `Bearer ${token}`, ...extra }; }
+
+    async function fetchUserTDEE() {
+      try {
+        const res = await fetch('/api/user-tdee', { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        
+        if (data.tdee) {
+          baseTDEE = Math.round(data.tdee);
+          document.getElementById('tdee-recommendation').textContent = `(Your TDEE: ${baseTDEE} kcal)`;
+          
+          if (data.goal) {
+            const normalizedGoal = data.goal.toLowerCase();
+            const goalSelect = document.getElementById('goal');
+            const optionExists = Array.from(goalSelect.options).some(opt => opt.value === normalizedGoal);
+            if (optionExists) goalSelect.value = normalizedGoal;
+          }
+          updateCaloriesForGoal(); 
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    function updateCaloriesForGoal() {
+        const goal = document.getElementById('goal').value;
+        let targetCalories = baseTDEE;
+        if (goal === 'weight loss') targetCalories -= 500; 
+        else if (goal === 'muscle gain') targetCalories += 300; 
+        document.getElementById('calories').value = targetCalories;
+    }
+
+    // ─── Generation — batch strategy ─────────────────────────────────────────
+    //
+    // QUOTA MATH (Gemini free tier: 20 req/day hard limit)
+    // ─────────────────────────────────────────────────────
+    // Batch size = 2 days per call. 4-day batches timed out Netlify (>10s).
+    // 7-day plan: [1,2] [3,4] [5,6] [7] + grocery = 5 calls total.
+    // With 1 retry per batch that's still only 9 calls max — well under 20/day.
+    //
+    // RETRY POLICY per batch:
+    //   • 429 → wait exactly as long as Gemini says, then retry once
+    //   • 502/503 (Gemini error/timeout) → wait 5s, retry once
+    //   • After 2 failures → show error card and continue to next batch
+
+    async function startGeneration() {
+      if (isGenerating) return;
+      isGenerating = true;
+      stopFlag     = false;
+      groceryItems = [];
+      grocerySet   = new Set();
+
+      const totalDays = Math.max(1, Math.min(parseInt(document.getElementById('days').value) || 7, 7));
+      lastBasePayload = {
+        cuisine:     document.getElementById('cuisine').value,
+        dietType:    document.getElementById('dietType').value,
+        goal:        document.getElementById('goal').value,
+        calories:    parseInt(document.getElementById('calories').value) || 2000,
+        mealsPerDay: parseInt(document.getElementById('mealsPerDay').value) || 4,
+        allergies:   document.getElementById('allergies').value.split(',').map(s=>s.trim()).filter(Boolean),
+        dislikes:    document.getElementById('dislikes').value.split(',').map(s=>s.trim()).filter(Boolean),
+      };
+
+      document.getElementById('planOutput').innerHTML    = '';
+      document.getElementById('planError').style.display = 'none';
+      document.getElementById('generateBtn').disabled    = true;
+      document.getElementById('stopBtn').style.display   = 'inline-block';
+
+      // Split into batches of exactly 2 days (last batch may be 1)
+      const allDayNums = Array.from({ length: totalDays }, (_, i) => i + 1);
+      const batches    = [];
+      for (let i = 0; i < allDayNums.length; i += 2) batches.push(allDayNums.slice(i, i + 2));
+
+      const totalSteps  = batches.length + 1; // +1 for grocery
+      const usedMeals   = [];
+      const allDishNames = [];
+      let   succeededDays = 0;
+
+      setProgressStatus(`Starting — generating Days 1 & 2…`, 0, totalSteps);
+
+      for (let bi = 0; bi < batches.length; bi++) {
+        if (stopFlag) break;
+
+        const batch = batches[bi];
+        const label = batch.length === 1 ? `Day ${batch[0]}` : `Days ${batch[0]} & ${batch[batch.length-1]}`;
+        setProgressStatus(`Generating ${label}…`, bi, totalSteps);
+
+        batch.forEach(d => appendSkeleton(`skel-${d}`));
+
+        let batchResult = null, lastErr = null;
+
+        // Max 2 attempts per batch (1 retry)
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (stopFlag) break;
+
+          try {
+            const res  = await fetch('/api/generate-meal-plan', {
+              method: 'POST',
+              headers: authHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ ...lastBasePayload, days: batch, usedMeals })
+            });
+            const data = await res.json();
+
+            if (res.status === 429) {
+              // Parse retry-after: backend may send a clean number or the raw
+              // Groq error string like "…try again in 41m49.056s…"
+              let waitSecs = data.retryAfter || 0;
+              if (!waitSecs) {
+                const msg = data.error || '';
+                const minMatch = msg.match(/(\d+)m([\d.]+)s/);
+                const secMatch = msg.match(/try again in ([\d.]+)s/i);
+                if (minMatch) waitSecs = parseInt(minMatch[1]) * 60 + parseFloat(minMatch[2]);
+                else if (secMatch) waitSecs = parseFloat(secMatch[1]);
+                else waitSecs = 65;
+              }
+              waitSecs = Math.ceil(waitSecs) + 2; // small buffer
+
+              // Cap at 90s — if Groq says wait 40 min, switch to error card.
+              // Waiting 40 minutes locked in a loop is terrible UX.
+              if (waitSecs > 90) {
+                lastErr = new Error(`Groq daily token limit reached. Please wait ~${Math.round(waitSecs/60)} min or try again tomorrow.`);
+                break; // skip retry, show error card
+              }
+
+              setProgressStatus(
+                `⏳ API limit hit — waiting ${waitSecs}s then retrying ${label}…`,
+                bi, totalSteps, true
+              );
+              await sleepInterruptible(waitSecs * 1000);
+              if (stopFlag) break;
+              lastErr = new Error(data.error || 'Rate limited');
+              continue; // go to attempt 2
+            }
+
+            if (!res.ok) {
+              throw new Error(data.error || `Server error (HTTP ${res.status})`);
+            }
+            if (!data.days || !Array.isArray(data.days)) {
+              throw new Error('Unexpected response shape from server.');
+            }
+
+            batchResult = data.days;
+            break; // success
+
+          } catch (err) {
+            lastErr = err;
+            if (attempt === 0 && !stopFlag) {
+              setProgressStatus(
+                `Retrying ${label} in 5s… (${esc(err.message)})`,
+                bi, totalSteps, true
+              );
+              await sleepInterruptible(5000);
+            }
+          }
+        }
+
+        batch.forEach(d => removeSkeleton(`skel-${d}`));
+
+        if (!batchResult) {
+          batch.forEach(d => appendErrorCard(d, lastErr?.message || 'Failed after 2 attempts.'));
+        } else {
+          batchResult.forEach(day => {
+            (day.meals || []).forEach(m => {
+              if (m.name) { usedMeals.push(m.name); allDishNames.push(m.name); }
+            });
+            if (usedMeals.length > 80) usedMeals.splice(0, usedMeals.length - 80);
+            appendDayCard(day);
+            succeededDays++;
+          });
+        }
+
+        // 1-second breath between batches so Netlify's function cold-start isn't
+        // racing with the previous invocation still returning
+        if (bi < batches.length - 1 && !stopFlag) {
+          setProgressStatus(`${label} done ✓  Starting next…`, bi + 1, totalSteps);
+          await sleep(1000);
+        }
+      }
+
+      // ── Finish — release UI before grocery so user isn't stuck waiting ───
+      setProgressStatus('Done!', totalSteps, totalSteps);
+      setTimeout(() => { document.getElementById('progressWrap').style.display = 'none'; }, 1500);
+
+      document.getElementById('generateBtn').disabled  = false;
+      document.getElementById('stopBtn').style.display = 'none';
+      isGenerating = false;
+
+      if (stopFlag && succeededDays > 0) {
+        document.getElementById('planError').textContent = `Stopped after ${succeededDays} day(s).`;
+        document.getElementById('planError').style.display = 'block';
+      }
+
+      // ── Grocery list — deferred by 4 s to let Groq rate-limit window clear ──
+      // Runs independently; never blocks or delays the rest of the plan UI.
+      if (!stopFlag && allDishNames.length) {
+        // Show a placeholder card immediately so the user knows it's coming
+        document.getElementById('planOutput').insertAdjacentHTML('beforeend', `
+          <div class="card mt-2" id="groceryCard">
+            <span class="eyebrow">Shopping</span>
+            <h3>Grocery list</h3>
+            <div id="groceryBody" style="color:var(--muted);font-size:.9rem;padding:8px 0;">
+              ⏳ Building your shopping list…
+            </div>
+          </div>`);
+
+        // Fire after 4 s — Groq's rate limit window resets, so this call gets a clean slot
+        setTimeout(async () => {
+          const bodyEl = document.getElementById('groceryBody');
+          if (!bodyEl) return; // card was removed (user regenerated)
+          try {
+            const res  = await fetch('/api/generate-meal-plan', {
+              method: 'POST',
+              headers: authHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({
+                action:   'generate-grocery',
+                allDishNames,
+                cuisine:  lastBasePayload.cuisine,
+                dietType: lastBasePayload.dietType
+              })
+            });
+            const data = await res.json();
+            const list = data.groceryList || [];
+            list.forEach(item => {
+              const key = item.toLowerCase();
+              if (!grocerySet.has(key)) { grocerySet.add(key); groceryItems.push(item); }
+            });
+
+            if (!bodyEl) return;
+            if (groceryItems.length === 0) {
+              bodyEl.innerHTML = '<span style="color:var(--muted)">No grocery list generated.</span>';
+            } else {
+              bodyEl.innerHTML = `<div class="grocery-grid">${groceryItems.map(i=>`<span class="pill">${esc(i)}</span>`).join('')}</div>`;
+            }
+          } catch (_) {
+            if (bodyEl) bodyEl.innerHTML = '<span style="color:var(--muted)">Grocery list unavailable — try regenerating the plan.</span>';
+          }
+        }, 4000);
+      }
+    }
+
+    function setProgressStatus(text, done, total, warn = false) {
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progressWrap').style.display = 'block';
+      document.getElementById('progressBar').style.width    = pct + '%';
+      const el = document.getElementById('progressText');
+      el.textContent  = text;
+      el.style.color  = warn ? 'var(--danger)' : 'var(--muted)';
+      document.getElementById('progressFraction').textContent = `${done} / ${total}`;
+    }
+
+    // ─── Day card rendering ───────────────────────────────────────────────────
+    function appendDayCard(day) {
+      const t = day.dailyTotals ?? {};
+      const mealsHtml = (day.meals || []).map((meal, mi) => {
+        const itemsHtml = (meal.items || []).map(it => `
+          <li class="meal-item">
+            <span>${esc(it.food)}${it.qty ? ' <span style="opacity:.6">— '+esc(it.qty)+'</span>' : ''}</span>
+          </li>`).join('');
+
+        return `
+          <div class="meal-block" id="meal-${day.day}-${mi}">
+            <div class="meal-header">
+              <div class="meal-title-wrap">
+                <div class="meal-dish">${esc(meal.name)}</div>
+                <div class="meal-slot">${esc(meal.slot || '')}</div>
+              </div>
+              <span class="meal-macros">${meal.calories} kcal · P${meal.protein} C${meal.carbs} F${meal.fat}</span>
+              <button class="remove-meal-btn" title="Remove meal & get suggestion" onclick="removeMeal(${day.day},${mi},${meal.calories})">×</button>
+            </div>
+            <ul class="meal-items" id="items-${day.day}-${mi}">${itemsHtml}</ul>
+          </div>`;
+      }).join('');
+
+      document.getElementById('planOutput').insertAdjacentHTML('beforeend', `
+        <div class="card day-card" id="day-card-${day.day}">
+          <h3>Day ${day.day} <span class="day-total">${t.calories??'—'} kcal · P${t.protein??'—'} C${t.carbs??'—'} F${t.fat??'—'} <span style="font-size:.7rem;font-weight:400;opacity:.55;font-family:var(--font-sans,inherit);">(AI est.)</span></span></h3>
+          ${mealsHtml}
+        </div>`);
+    }
+
+    // ─── Edit actions ─────────────────────────────────────────────────────────
+    function removeMeal(dayNum, mealIndex, mealCalories) {
+      const block = document.getElementById(`meal-${dayNum}-${mealIndex}`);
+      const dishName = block?.querySelector('.meal-dish')?.textContent || 'this meal';
+      const slot     = block?.querySelector('.meal-slot')?.textContent  || '';
+
+      pendingReplace = { dayNum, mealIndex, block };
+      openModal(dishName, slot, mealCalories);
+    }
+
+    // ─── Replacement modal ────────────────────────────────────────────────────
+    function openModal(dishName, slot, calories) {
+      document.getElementById('modalTitle').textContent    = `Swap: ${dishName}`;
+      document.getElementById('modalSubtitle').textContent = `Choose a ${slot} replacement or cancel to keep it.`;
+      document.getElementById('modalBody').innerHTML       = '<div class="modal-spinner">Getting suggestions…</div>';
+      document.getElementById('customDishInput').value     = '';
+      document.getElementById('customDishResult').innerHTML = '';
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+      fetchSuggestions(dishName, slot, calories);
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+      pendingReplace = null;
+    }
+
+    async function fetchSuggestions(dishName, slot, calories) {
+      try {
+        const res  = await fetch('/api/generate-meal-plan', {
+          method: 'POST',
+          headers: authHeaders({'Content-Type':'application/json'}),
+          body: JSON.stringify({
+            action:   'suggest-replacement',
+            dishName, slot, calories,
+            cuisine:   lastBasePayload?.cuisine  || 'Indian',
+            dietType:  lastBasePayload?.dietType || 'balanced',
+            allergies: lastBasePayload?.allergies || []
+          })
+        });
+        const data = await res.json();
+        const suggestions = data.suggestions || [];
+
+        if (!suggestions.length) {
+          document.getElementById('modalBody').innerHTML = '<p style="color:var(--muted)">No suggestions available. Try again.</p>';
+          return;
+        }
+
+        document.getElementById('modalBody').innerHTML = suggestions.map((s, i) => `
+          <div class="suggestion-card" onclick="applySuggestion(${i})"
+               data-name="${esc(s.name)}" data-cal="${s.calories}" data-protein="${s.protein||0}" data-carbs="${s.carbs||0}" data-fat="${s.fat||0}"
+               data-items='${esc(JSON.stringify(s.items || []))}'>
+            <div class="s-name">${esc(s.name)}</div>
+            <div class="s-meta">${s.calories} kcal · P${s.protein||0} C${s.carbs||0} F${s.fat||0} · ${esc(s.reason)}</div>
+          </div>`).join('');
+      } catch(e) {
+        document.getElementById('modalBody').innerHTML = '<p style="color:var(--danger)">Failed to load suggestions. Please try again.</p>';
+      }
+    }
+
+    function applySuggestion(index) {
+      if (!pendingReplace) return;
+      const card = document.getElementById('modalBody').querySelectorAll('.suggestion-card')[index];
+      if (!card) return;
+      const items = JSON.parse(card.dataset.items || '[]');
+      applyMealUpdate({
+        name: card.dataset.name,
+        calories: parseFloat(card.dataset.cal) || 0,
+        protein: parseFloat(card.dataset.protein) || 0,
+        carbs: parseFloat(card.dataset.carbs) || 0,
+        fat: parseFloat(card.dataset.fat) || 0,
+        items: items.length ? items : [{ food: card.dataset.name }]
+      });
+    }
+
+    function applyMealUpdate({ name, calories, protein, carbs, fat, items }) {
+      if (!pendingReplace) return;
+      const { block } = pendingReplace;
+      if (!block) return;
+
+      const dishEl = block.querySelector('.meal-dish');
+      if (dishEl) dishEl.textContent = name;
+
+      const macrosEl = block.querySelector('.meal-macros');
+      if (macrosEl) macrosEl.textContent = `${Math.round(calories)} kcal · P${protein} C${carbs} F${fat}`;
+
+      const itemsList = block.querySelector('.meal-items');
+      if (itemsList) {
+        itemsList.innerHTML = (items || []).map(it => `
+          <li class="meal-item"><span>${esc(it.food)}${it.qty ? ' <span style="opacity:.6">— ' + esc(it.qty) + '</span>' : ''}</span></li>
+        `).join('') || `<li class="meal-item"><span>${esc(name)}</span></li>`;
+      }
+      closeModal();
+    }
+
+    // ─── Custom dish entry ──
+    async function checkCustomDish() {
+      const input = document.getElementById('customDishInput');
+      const resultEl = document.getElementById('customDishResult');
+      const query = input.value.trim();
+      if (!query) return;
+
+      resultEl.innerHTML = '<p class="text-sm text-muted">Checking…</p>';
+
+      try {
+        const res = await fetch('/api/nutrition-search', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not look that up.');
+
+        const foods = data.foods || [];
+        if (!foods.length) {
+          resultEl.innerHTML = '<p class="text-sm" style="color:var(--danger)">No nutrition data found for that. Try rephrasing.</p>';
+          return;
+        }
+
+        const totals = foods.reduce((acc, f) => ({
+          calories: acc.calories + (f.calories || 0),
+          protein: acc.protein + (f.protein || 0),
+          carbs: acc.carbs + (f.carbs || 0),
+          fat: acc.fat + (f.fat || 0)
+        }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+
+        const items = foods.map(f => ({ food: f.name, qty: f.servingQty ? `${f.servingQty} ${f.servingUnit || ''}`.trim() : '' }));
+
+        resultEl.innerHTML = `
+          <div class="custom-result-card">
+            <div>
+              <div style="font-weight:600;">${esc(query)}</div>
+              <div class="macros">${Math.round(totals.calories)} kcal · P${Math.round(totals.protein)} C${Math.round(totals.carbs)} F${Math.round(totals.fat)}</div>
+            </div>
+            <button onclick='useCustomDish(${esc(JSON.stringify({ name: query, ...totals, items }))})'>Use this</button>
+          </div>`;
+      } catch (err) {
+        resultEl.innerHTML = `<p class="text-sm" style="color:var(--danger)">${esc(err.message)}</p>`;
+      }
+    }
+
+    function useCustomDish(dish) {
+      applyMealUpdate(dish);
+    }
+
+    // ─── Progress — handled by setProgressStatus() above ─────────────────────
+
+    // ─── Skeleton / error cards ───────────────────────────────────────────────
+    function appendSkeleton(id) {
+      document.getElementById('planOutput').insertAdjacentHTML('beforeend', `
+        <div class="skeleton-card" id="${id}">
+          <div class="skeleton-line wide"></div><div class="skeleton-line med"></div>
+          <div class="skeleton-line short"></div><div class="skeleton-line wide"></div>
+        </div>`);
+    }
+    function removeSkeleton(id) { document.getElementById(id)?.remove(); }
+    function appendErrorCard(dayNum, msg) {
+      document.getElementById('planOutput').insertAdjacentHTML('beforeend', `
+        <div class="card day-card" style="border-color:var(--danger);">
+          <h3>Day ${dayNum} <span style="color:var(--danger);font-size:.8rem;">Failed</span></h3>
+          <p style="color:var(--muted);font-size:.9rem;">${esc(msg)}</p>
+        </div>`);
+    }
+
+    // ─── Utils ────────────────────────────────────────────────────────────────
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // Interruptible sleep: resolves early if stopFlag is set, checking every 500ms
+    function sleepInterruptible(ms) {
+      return new Promise(resolve => {
+        const end = Date.now() + ms;
+        const tick = () => {
+          if (stopFlag || Date.now() >= end) resolve();
+          else setTimeout(tick, 500);
+        };
+        tick();
+      });
+    }
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+  </script>
+</body>
+</html>

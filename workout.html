@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workouts - FitFlex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+  <style>
+    .layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--gap); align-items: start; }
+    @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+
+    .exercise-result {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+    }
+    .exercise-result:last-child { border-bottom: none; }
+    .exercise-result .name { font-weight: 600; font-size: .92rem; }
+    .exercise-result .cat { color: var(--muted); font-size: .78rem; text-transform: capitalize; }
+    .exercise-result button { padding: 6px 14px; font-size: .8rem; }
+
+    .cat-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cat-chip {
+      font-size: .78rem; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+      background: var(--brand-tint); color: var(--brand-dark); cursor: pointer; border: none;
+    }
+    .cat-chip.active { background: var(--brand); color: #fff; }
+
+    /* Dynamic Session Item Grid */
+    .session-item {
+      display: grid; gap: 8px; align-items: end;
+      padding: 12px 0; border-bottom: 1px dashed var(--line); font-size: .88rem;
+    }
+    /* Strength/Calisthenics/Plyometrics: name | sets | reps | weight(kg) | remove */
+    .session-item.strength { grid-template-columns: 1.2fr .55fr .55fr .75fr auto; }
+    /* Cardio: name | duration(min) | distance(km) | speed(km/h) | remove */
+    .session-item.cardio   { grid-template-columns: 1.2fr .7fr .7fr .7fr auto; }
+
+    .session-item .ex-name { font-weight: 500; align-self: center; }
+    .session-item .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .session-item .input-group label { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; white-space: nowrap; }
+    .session-item input { padding: 6px 8px; font-size: .85rem; width: 100%; box-sizing: border-box; }
+    .session-item .remove { background: var(--danger); padding: 6px 10px; font-size: .8rem; height: fit-content; margin-bottom: 1px; }
+
+    .history-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .history-item:last-child { border-bottom: none; }
+    .history-item .title-row { display: flex; justify-content: space-between; font-weight: 600; }
+    .history-item .meta { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+    .history-item .ex-list { color: var(--ink-soft); font-size: .85rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Workout Tracker</h1>
+        <p class="lede">Search the exercise library, build today's session, and log it to your history.</p>
+      </div>
+
+      <div class="layout">
+        <div class="card">
+          <span class="eyebrow">Exercise Library</span>
+          <h3>Find an exercise</h3>
+          <input type="text" id="exerciseSearch" placeholder="Search e.g. squat, run, plank…" />
+          <div class="cat-chips mt-1" id="catChips"></div>
+          <div id="exerciseResults" class="mt-1"></div>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">Today's Session</span>
+          <h3 id="sessionTitle">Workout</h3>
+          <div id="sessionList"></div>
+          <div id="sessionEmpty" class="empty-state"><div class="big">🏋️</div>Search and add exercises to start building today's session.</div>
+
+          <div class="field-row mt-2">
+            <div class="field">
+              <label for="durationInput">Total workout time (min)</label>
+              <!-- Editable: auto-filled from cardio durations but can be overridden -->
+              <input type="number" id="durationInput" placeholder="e.g. 45" min="0" />
+            </div>
+            <div class="field">
+              <label for="caloriesBurnedInput">Est. calories burned</label>
+              <!-- Auto-calculated; user can override -->
+              <input type="number" id="caloriesBurnedInput" placeholder="Calculated automatically" />
+            </div>
+          </div>
+          <p class="text-sm text-muted mt-1" style="margin-bottom:8px;">Duration is editable — override if needed. Calories auto-update as you fill in sets/reps/weight.</p>
+          <button id="logWorkoutBtn" class="block accent" disabled>Log Workout</button>
+          <p class="text-sm text-muted mt-1" id="sessionMsg"></p>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <span class="eyebrow">History</span>
+        <h3>Recent workouts</h3>
+        <div id="historyList"></div>
+        <div id="historyEmpty" class="empty-state" style="display:none;"><div class="big">📭</div>No workouts logged yet.</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let token = null;
+    let session = [];
+    let userWeightKg = 70; // fallback; replaced by profile weight
+
+    const CATEGORIES = [
+      { id: '', label: 'All' },
+      { id: 'strength', label: 'Strength' },
+      { id: 'cardio', label: 'Cardio' },
+      { id: 'stretching', label: 'Stretching' },
+      { id: 'plyometrics', label: 'Plyometrics' },
+      { id: 'calisthenics', label: 'Calisthenics' },
+      { id: 'olympic weightlifting', label: 'Olympic' }
+    ];
+
+    document.addEventListener('DOMContentLoaded', function () {
+      token = requireAuth();
+      if (!token) return;
+
+      fetchUserProfileWeight();
+      renderCatChips();
+      loadExercises();
+      loadHistory();
+
+      let debounce;
+      document.getElementById('exerciseSearch').addEventListener('input', (e) => {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => loadExercises(e.target.value), 300);
+      });
+
+      // Duration is now manually editable; calories re-estimate when it changes
+      document.getElementById('durationInput').addEventListener('input', autoEstimateCalories);
+      document.getElementById('logWorkoutBtn').addEventListener('click', logWorkout);
+    });
+
+    function authHeaders(extra = {}) { return { Authorization: `Bearer ${token}`, ...extra }; }
+
+    async function fetchUserProfileWeight() {
+      try {
+        const res = await fetch('/api/user-profile', { headers: authHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.weight && data.weight > 0) userWeightKg = parseFloat(data.weight);
+        }
+      } catch (err) { console.error(err); }
+    }
+
+    function renderCatChips() {
+      const wrap = document.getElementById('catChips');
+      wrap.innerHTML = CATEGORIES.map((c, i) =>
+        `<button class="cat-chip${i === 0 ? ' active' : ''}" data-cat="${c.id}">${c.label}</button>`
+      ).join('');
+      wrap.querySelectorAll('.cat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wrap.querySelectorAll('.cat-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('exerciseSearch').value = '';
+          loadExercises('', btn.dataset.cat);
+        });
+      });
+    }
+
+    async function loadExercises(term = '', category = '') {
+      const resultsEl = document.getElementById('exerciseResults');
+      resultsEl.innerHTML = `<div class="skeleton-line" style="margin-bottom:8px;"></div><div class="skeleton-line" style="width:70%"></div>`;
+      try {
+        const params = new URLSearchParams();
+        if (term && term.trim().length >= 2) params.set('term', term.trim());
+        if (category) params.set('category', category);
+        const res = await fetch(`/api/exercises?${params.toString()}`, { headers: authHeaders() });
+        const data = await res.json();
+        const items = data.items || [];
+        if (items.length === 0) {
+          resultsEl.innerHTML = `<div class="empty-state text-sm">No matches. Try a different search or category.</div>`;
+          return;
+        }
+        resultsEl.innerHTML = items.map(it => `
+          <div class="exercise-result">
+            <div>
+              <div class="name">${escapeHtml(it.name)}</div>
+              <div class="cat">${escapeHtml(it.category || 'Other')}</div>
+            </div>
+            <button class="secondary" onclick='addExercise(${JSON.stringify(it.name)}, ${JSON.stringify(it.category)})'>+ Add</button>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error(err);
+        resultsEl.innerHTML = `<div class="empty-state text-sm">Exercise library is unavailable right now.</div>`;
+      }
+    }
+
+    function addExercise(name, category) {
+      const isCardio = (category || '').toLowerCase() === 'cardio';
+      if (isCardio) {
+        // distance 0 = user hasn't entered it yet; speed 0 = derive from dist/time
+        session.push({ name, category, duration: 30, distance: 0, speed: 0 });
+      } else {
+        // No duration field for strength — time doesn't drive the calorie calc
+        session.push({ name, category, sets: 3, reps: 10, weight: 0 });
+      }
+      renderSession();
+    }
+
+    function removeExercise(index) {
+      session.splice(index, 1);
+      renderSession();
+    }
+
+    function updateField(index, field, value) {
+      session[index][field] = parseFloat(value) || 0;
+      autoEstimateCalories();
+    }
+
+    function renderSession() {
+      const listEl   = document.getElementById('sessionList');
+      const emptyEl  = document.getElementById('sessionEmpty');
+      const logBtn   = document.getElementById('logWorkoutBtn');
+
+      if (session.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.style.display = 'block';
+        logBtn.disabled = true;
+        document.getElementById('durationInput').value = '';
+        document.getElementById('caloriesBurnedInput').value = '';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      logBtn.disabled = false;
+
+      listEl.innerHTML = session.map((ex, i) => {
+        const isCardio = (ex.category || '').toLowerCase() === 'cardio';
+
+        if (isCardio) {
+          return `
+            <div class="session-item cardio">
+              <span class="ex-name">${escapeHtml(ex.name)}</span>
+              <div class="input-group">
+                <label>Duration (min)</label>
+                <input type="number" value="${ex.duration}" min="0"
+                  oninput="updateField(${i}, 'duration', this.value)" />
+              </div>
+              <div class="input-group">
+                <label>Distance (km)</label>
+                <input type="number" value="${ex.distance || ''}" placeholder="0" min="0" step="0.1"
+                  oninput="updateField(${i}, 'distance', this.value)" />
+              </div>
+              <div class="input-group">
+                <label>Speed (km/h)</label>
+                <input type="number" value="${ex.speed || ''}" placeholder="auto" min="0" step="0.5"
+                  oninput="updateField(${i}, 'speed', this.value)" />
+              </div>
+              <button class="remove" onclick="removeExercise(${i})">×</button>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="session-item strength">
+              <span class="ex-name">${escapeHtml(ex.name)}</span>
+              <div class="input-group">
+                <label>Sets</label>
+                <input type="number" value="${ex.sets}" min="1"
+                  oninput="updateField(${i}, 'sets', this.value)" />
+              </div>
+              <div class="input-group">
+                <label>Reps</label>
+                <input type="number" value="${ex.reps}" min="1"
+                  oninput="updateField(${i}, 'reps', this.value)" />
+              </div>
+              <div class="input-group">
+                <label>Weight (kg)</label>
+                <input type="number" value="${ex.weight || ''}" placeholder="0" min="0" step="0.5"
+                  oninput="updateField(${i}, 'weight', this.value)" />
+              </div>
+              <button class="remove" onclick="removeExercise(${i})">×</button>
+            </div>
+          `;
+        }
+      }).join('');
+
+      autoEstimateCalories();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CALORIE ESTIMATION — two completely separate models
+    //
+    // ── CARDIO (running, cycling, rowing, etc.) ────────────────────────────
+    //   Uses the MET formula from the 2011/2024 Compendium of Physical
+    //   Activities (Ainsworth et al., published in Medicine & Science in
+    //   Sports & Exercise — the global gold standard for MET values).
+    //
+    //   Formula:  kcal = MET × bodyWeight_kg × duration_hours
+    //
+    //   MET is chosen by speed (km/h):
+    //     walking  ≤6      → 3.5 MET  (Compendium code 17190)
+    //     jog      6–9     → 7.0 MET  (code 12050)
+    //     run      9–12    → 9.8 MET  (code 12070)
+    //     fast run 12–16   → 11.5 MET (code 12100)
+    //     sprint   >16     → 14.5 MET (code 12130)
+    //   If speed is not entered we infer from distance÷time, else default 7.0.
+    //
+    // ── STRENGTH / CALISTHENICS / PLYOMETRICS ──────────────────────────────
+    //   Uses a TWO-PART HYBRID model that separates the energy cost of
+    //   moving your own body from the energy cost of lifting an external load.
+    //
+    //   WHY THE OLD MODEL WAS WRONG FOR WEIGHTED EXERCISES:
+    //   The original code used MET × bodyWeight_kg × time for everything,
+    //   which is only correct for bodyweight work (pull-ups, push-ups etc.)
+    //   where your body IS the load. For dumbbell curls, bench press, weighted
+    //   pull-ups etc., that formula ignores the external load entirely —
+    //   someone doing 3×10 curls with 5kg gets the same estimate as someone
+    //   doing 3×10 with 30kg. Physically wrong.
+    //
+    //   PART A — Bodyweight stabilisation cost (MET model):
+    //     The effort to control and stabilise the body during the lift is
+    //     modelled with MET × bodyWeight_kg × activeTime, using a base MET
+    //     that scales with exertion intensity (not load):
+    //       calisthenics / plyometrics (load = bodyWeight):  8.0 MET
+    //       light weighted (<20 kg external):                3.5 MET
+    //       moderate weighted (20–60 kg):                    5.0 MET
+    //       heavy weighted (>60 kg):                         6.5 MET
+    //
+    //   PART B — External load mechanical work:
+    //     Physics: Work (J) = mass × g × displacement × reps × sets
+    //     Muscle efficiency ≈ 25% (well established in exercise physiology;
+    //     Hill 1938, Margaria 1976, confirmed by modern calorimetry studies).
+    //     So energy expended = mechanical work / 0.25
+    //     Typical range of motion (displacement per rep):
+    //       ~0.3 m for isolation (curls, lateral raises, tricep ext.)
+    //       ~0.5 m for compound (press, row, squat, deadlift)
+    //     We use 0.4 m as a conservative single default to avoid per-exercise
+    //     classification. Users wanting precision can note this is an estimate.
+    //
+    //     kcal_load = (load_kg × 9.81 m/s² × 0.4 m × sets × reps) / (0.25 × 4184)
+    //               ≈ load_kg × sets × reps × 0.00375  kcal
+    //
+    //   PART C — Rest-period cost (same as before):
+    //     2.0 MET × bodyWeight_kg × rest_time_hours
+    //     rest per set: 60 s light, 90 s moderate, 120 s heavy
+    //
+    //   Total = kcal_stabilisation + kcal_load + kcal_rest
+    //
+    //   EPOC (afterburn) is only 7–35 kcal per session (meta-analysis) so
+    //   deliberately omitted to avoid over-counting.
+    //
+    // ── TOTAL SESSION DURATION ──────────────────────────────────────────────
+    //   = sum of all cardio durations + sum of active + rest time per exercise
+    //   Auto-filled but editable (user can add warm-up time etc.)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function getCardioMET(speedKmh) {
+      if (speedKmh <= 0)  return 7.0;   // unknown → assume jog
+      if (speedKmh <= 6)  return 3.5;   // walking
+      if (speedKmh <= 9)  return 7.0;   // light jog
+      if (speedKmh <= 12) return 9.8;   // running
+      if (speedKmh <= 16) return 11.5;  // fast run
+      return 14.5;                       // sprint
+    }
+
+    // Pre-computed constant: (9.81 m/s² × 0.4 m) / (0.25 efficiency × 4184 J/kcal)
+    // = 3.924 / 1046 ≈ 0.003752 kcal per (kg · rep)
+    const LOAD_KCAL_PER_KG_PER_REP = 0.003752;
+
+    function autoEstimateCalories() {
+      let totalKcal    = 0;
+      let totalMinutes = 0;
+
+      session.forEach(ex => {
+        const cat = (ex.category || '').toLowerCase();
+
+        if (cat === 'cardio') {
+          // ── CARDIO: MET × weight × time ───────────────────────────────
+          const dur_min = ex.duration || 0;
+          if (dur_min <= 0) return;
+
+          let speed = ex.speed || 0;
+          if (speed <= 0 && ex.distance > 0 && dur_min > 0) {
+            speed = (ex.distance / dur_min) * 60; // km/h
+          }
+
+          const met = getCardioMET(speed);
+          totalKcal    += met * userWeightKg * (dur_min / 60);
+          totalMinutes += dur_min;
+
+        } else if (cat === 'stretching') {
+          // ── STRETCHING: 2.3 MET (Compendium) ──────────────────────────
+          const dur_min = ex.sets ? ex.sets * 3 : 10;
+          totalKcal    += 2.3 * userWeightKg * (dur_min / 60);
+          totalMinutes += dur_min;
+
+        } else {
+          // ── STRENGTH / CALISTHENICS / PLYOMETRICS ─────────────────────
+          const sets = ex.sets || 0;
+          const reps = ex.reps || 0;
+          const load = ex.weight || 0; // external load in kg (0 = bodyweight only)
+
+          if (sets <= 0 || reps <= 0) return;
+
+          const isCalisthenics = cat === 'calisthenics' || cat === 'plyometrics';
+
+          // ── PART A: Stabilisation cost (MET × bodyweight × active time) ─
+          // MET reflects cardiovascular/stabilisation effort, NOT the load.
+          // Lower than before for weighted exercises because Part B now
+          // separately accounts for the load energy.
+          let activeMET, restPerSet_sec;
+          if (isCalisthenics) {
+            activeMET      = 8.0;   // bodyweight — load IS bodyweight, no Part B
+            restPerSet_sec = 60;
+          } else if (load > 60) {
+            activeMET      = 6.5;   // heavy: still high stabilisation demand
+            restPerSet_sec = 120;
+          } else if (load > 20) {
+            activeMET      = 5.0;   // moderate
+            restPerSet_sec = 90;
+          } else {
+            activeMET      = 3.5;   // light / near-bodyweight
+            restPerSet_sec = 60;
+          }
+
+          // Active time: ~3 s per rep (concentric + eccentric at typical tempo)
+          const activeMin = (sets * reps * 3) / 60;
+          const restMin   = (sets * restPerSet_sec) / 60;
+
+          const kcalStabilisation = activeMET * userWeightKg * (activeMin / 60);
+
+          // ── PART B: External load mechanical work ──────────────────────
+          // Only applies when an actual external weight is used.
+          // For calisthenics the bodyweight cost is already captured in Part A.
+          // Formula: load_kg × sets × reps × LOAD_KCAL_PER_KG_PER_REP
+          // (derived from physics: W = m·g·d / efficiency / 4184, d=0.4m avg)
+          const kcalLoad = isCalisthenics
+            ? 0
+            : load * sets * reps * LOAD_KCAL_PER_KG_PER_REP;
+
+          // ── PART C: Rest-period cost ───────────────────────────────────
+          const kcalRest = 2.0 * userWeightKg * (restMin / 60);
+
+          totalKcal    += kcalStabilisation + kcalLoad + kcalRest;
+          totalMinutes += activeMin + restMin;
+        }
+      });
+
+      // Auto-fill duration field (never overwrite if user typed something)
+      const durEl = document.getElementById('durationInput');
+      // Only auto-fill if field is empty or hasn't been manually changed
+      if (!durEl.dataset.userEdited) {
+        durEl.value = totalMinutes > 0 ? Math.round(totalMinutes) : '';
+      }
+
+      // Calories field: always auto-update (it's a suggestion the user can override)
+      const kcalEl = document.getElementById('caloriesBurnedInput');
+      kcalEl.value = totalKcal > 0 ? Math.round(totalKcal) : '';
+    }
+
+    async function logWorkout() {
+      const msg    = document.getElementById('sessionMsg');
+      const logBtn = document.getElementById('logWorkoutBtn');
+
+      logBtn.disabled  = true;
+      logBtn.textContent = 'Saving…';
+
+      const payload = {
+        title: 'Workout',
+        exercises: session,
+        totalDurationMinutes: parseFloat(document.getElementById('durationInput').value) || 0,
+        caloriesBurned:       parseFloat(document.getElementById('caloriesBurnedInput').value) || 0
+      };
+
+      try {
+        const res = await fetch('/api/log-workout', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Failed to log workout');
+
+        msg.style.color = 'var(--brand)';
+        msg.textContent = 'Workout logged!';
+        session = [];
+        document.getElementById('durationInput').value    = '';
+        document.getElementById('caloriesBurnedInput').value = '';
+        delete document.getElementById('durationInput').dataset.userEdited;
+        renderSession();
+        loadHistory();
+      } catch (err) {
+        console.error(err);
+        msg.style.color = 'var(--danger)';
+        msg.textContent = 'Something went wrong logging that workout.';
+      } finally {
+        logBtn.disabled    = false;
+        logBtn.textContent = 'Log Workout';
+      }
+    }
+
+    async function loadHistory() {
+      const listEl  = document.getElementById('historyList');
+      const emptyEl = document.getElementById('historyEmpty');
+      try {
+        const res  = await fetch('/api/workout-history?limit=10', { headers: authHeaders() });
+        const data = await res.json();
+        const entries = data.entries || [];
+        if (entries.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.style.display = 'block';
+          return;
+        }
+        emptyEl.style.display = 'none';
+        listEl.innerHTML = entries.map(e => `
+          <div class="history-item">
+            <div class="title-row">
+              <span>${escapeHtml(e.title || 'Workout')}</span>
+              <span class="mono">${e.caloriesBurned || 0} kcal</span>
+            </div>
+            <div class="meta">${new Date(e.loggedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · ${e.totalDurationMinutes || 0} min · ${e.exercises.length} exercise(s)</div>
+            <div class="ex-list">${e.exercises.map(ex => escapeHtml(ex.name)).join(', ')}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error(err);
+        listEl.innerHTML  = '';
+        emptyEl.style.display = 'block';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Mark duration field as user-edited so auto-fill stops overwriting it
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('durationInput').addEventListener('change', function () {
+        this.dataset.userEdited = '1';
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In - FitFlex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main class="auth-page">
+    <div class="auth-card">
+      <h1>Welcome back</h1>
+      <p class="lede">Log in to pick up where you left off.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required minlength="8" />
+        </div>
+        <p id="formError" class="text-sm" style="color:var(--danger); display:none; margin:0 0 14px;"></p>
+        <button type="submit" class="block" id="loginBtn">Log In</button>
+        <p class="switch">Don't have an account? <a href="signup_page.html">Sign up</a></p>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const formError = document.getElementById('formError');
+    const loginBtn = document.getElementById('loginBtn');
+
+    loginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      formError.style.display = 'none';
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Logging in…';
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            localStorage.setItem('fitflex_token', data.token);
+            window.location.href = '/edit_profile.html';
+          } else {
+            formError.textContent = data.message || 'Invalid credentials.';
+            formError.style.display = 'block';
+          }
+        })
+        .catch(error => {
+          console.error('Login Error:', error);
+          formError.textContent = 'Something went wrong. Please try again.';
+          formError.style.display = 'block';
+        })
+        .finally(() => {
+          loginBtn.disabled = false;
+          loginBtn.textContent = 'Log In';
+        });
+    });
+  </script>
+</body>
+</html>

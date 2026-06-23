@@ -1,0 +1,26 @@
+{
+  "name": "fitflex-online",
+  "version": "2.0.0",
+  "main": "netlify/functions/utils/database.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "fitness",
+    "nutrition",
+    "netlify-functions",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC",
+  "description": "FitFlex - a health & wellness tracker with live nutrition data, an AI meal planner, and a workout/progress dashboard.",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "bcrypt": "^6.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.17.1"
+  }
+}

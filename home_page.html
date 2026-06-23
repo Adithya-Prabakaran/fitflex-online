@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitFlex — Your Wellness Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+  <style>
+    /* ── Hero ───────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      background:
+        linear-gradient(160deg, rgba(15,26,20,.82) 0%, rgba(15,26,20,.60) 60%, rgba(15,26,20,.78) 100%),
+        url('images/home_page_bkg.jpg') center/cover no-repeat;
+      color: #fff;
+      padding: 96px 24px 88px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 70% 60% at 50% 120%, rgba(47,111,78,.22), transparent);
+      pointer-events: none;
+    }
+    .hero-inner { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; }
+    .hero .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(47,111,78,.25); border: 1px solid rgba(47,111,78,.5);
+      color: #7dd4a8; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; font-size: .72rem;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 22px;
+    }
+    .hero .eyebrow::before { content: '●'; font-size: .5rem; color: #4ade80; }
+    .hero h1 {
+      color: #fff; font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 700; line-height: 1.12; margin-bottom: 18px;
+      letter-spacing: -.03em;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p {
+      color: rgba(255,255,255,.78); max-width: 520px;
+      margin: 0 auto 32px; font-size: 1.05rem; line-height: 1.65;
+    }
+    .cta-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn-hero-primary {
+      background: var(--accent); color: #fff;
+      padding: 13px 28px; border-radius: 999px;
+      font-weight: 700; font-size: 1rem;
+      box-shadow: 0 4px 20px rgba(232,105,60,.4);
+      transition: background .15s, transform .1s, box-shadow .15s;
+    }
+    .btn-hero-primary:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(232,105,60,.5); color: #fff; }
+    .btn-hero-secondary {
+      background: rgba(255,255,255,.08); color: rgba(255,255,255,.85);
+      border: 1px solid rgba(255,255,255,.2); padding: 13px 28px;
+      border-radius: 999px; font-weight: 600; font-size: 1rem;
+      transition: background .15s, border-color .15s;
+    }
+    .btn-hero-secondary:hover { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.35); }
+
+    /* ── Stats strip ────────────────────────────────────────── */
+    .stats-strip {
+      background: var(--ink);
+      padding: 0 24px;
+    }
+    .stats-inner {
+      max-width: 1080px; margin: 0 auto;
+      display: flex; align-items: stretch;
+      border-left: 1px solid rgba(255,255,255,.07);
+    }
+    .stat-cell {
+      flex: 1; padding: 22px 28px;
+      border-right: 1px solid rgba(255,255,255,.07);
+      text-align: center;
+    }
+    .stat-cell .num {
+      font-family: var(--font-mono); font-size: 1.8rem; font-weight: 600;
+      color: #fff; line-height: 1; display: block;
+    }
+    .stat-cell .num span { color: var(--accent); font-size: 1.1rem; }
+    .stat-cell .label { color: rgba(255,255,255,.45); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; margin-top: 5px; display: block; }
+    @media (max-width: 640px) { .stats-inner { flex-wrap: wrap; } .stat-cell { flex: 1 1 50%; } }
+
+    /* ── Section wrapper ────────────────────────────────────── */
+    .section { padding: 72px 24px; }
+    .section-inner { max-width: 1080px; margin: 0 auto; }
+    .section-label {
+      font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--brand); margin-bottom: 10px;
+    }
+    .section h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin-bottom: 10px; }
+    .section p.sub { color: var(--ink-soft); max-width: 520px; line-height: 1.65; }
+
+    /* ── Feature bento grid ─────────────────────────────────── */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-auto-rows: auto;
+      gap: 16px;
+      margin-top: 48px;
+    }
+    .bento-card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 18px; padding: 28px 26px;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow .2s, transform .2s;
+      overflow: hidden; position: relative;
+    }
+    .bento-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+    .bento-card .card-eyebrow {
+      font-size: .68rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--brand);
+      margin-bottom: 10px; display: block;
+    }
+    .bento-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
+    .bento-card p { color: var(--ink-soft); font-size: .88rem; line-height: 1.6; margin-bottom: 18px; }
+    .bento-card .go-link {
+      font-size: .85rem; font-weight: 700; color: var(--brand);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .bento-card .go-link:hover { color: var(--brand-dark); }
+    .bento-card .card-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; margin-bottom: 16px;
+      background: var(--brand-tint);
+    }
+    .bento-card.accent-card .card-icon { background: var(--accent-tint); }
+    .bento-card.accent-card .card-eyebrow { color: var(--accent-dark); }
+    .bento-card.accent-card .go-link { color: var(--accent-dark); }
+    .bento-card.accent-card .go-link:hover { color: var(--accent); }
+    /* hero bento card with image */
+    .bento-card.hero-card {
+      background:
+        linear-gradient(180deg, rgba(15,26,20,.0) 30%, rgba(15,26,20,.92) 100%),
+        url('images/keto.jpg') center/cover;
+      color: #fff; border: none; min-height: 280px;
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 28px;
+    }
+    .bento-card.hero-card .card-eyebrow { color: #7dd4a8; }
+    .bento-card.hero-card h3 { color: #fff; font-size: 1.3rem; }
+    .bento-card.hero-card p { color: rgba(255,255,255,.72); }
+    .bento-card.hero-card .go-link { color: #fff; }
+    /* column spans */
+    .col-5  { grid-column: span 5; }
+    .col-7  { grid-column: span 7; }
+    .col-4  { grid-column: span 4; }
+    .col-8  { grid-column: span 8; }
+    .col-6  { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 900px) {
+      .col-5, .col-7, .col-4, .col-8, .col-6 { grid-column: span 12; }
+    }
+
+    /* ── Calorie image card ──────────────────────────────────── */
+    .bento-card.img-card {
+      padding: 0; overflow: hidden; position: relative;
+    }
+    .bento-card.img-card img { width: 100%; height: 100%; object-fit: cover; min-height: 200px; display: block; }
+    .bento-card.img-card .img-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(0deg, rgba(15,26,20,.9) 0%, transparent 100%);
+      padding: 20px 24px 22px;
+    }
+    .bento-card.img-card .img-overlay h3 { color: #fff; font-size: 1rem; margin: 0 0 4px; }
+    .bento-card.img-card .img-overlay a { color: rgba(255,255,255,.7); font-size: .82rem; font-weight: 600; }
+    .bento-card.img-card .img-overlay a:hover { color: #fff; }
+
+    /* ── How it works ───────────────────────────────────────── */
+    .how-strip {
+      background: var(--ink); color: #fff;
+    }
+    .steps-row {
+      display: flex; gap: 0; margin-top: 48px;
+      border: 1px solid rgba(255,255,255,.1); border-radius: 18px; overflow: hidden;
+    }
+    .step {
+      flex: 1; padding: 32px 28px;
+      border-right: 1px solid rgba(255,255,255,.1);
+    }
+    .step:last-child { border-right: none; }
+    .step-num {
+      font-family: var(--font-mono); font-size: 2rem; font-weight: 600;
+      color: rgba(255,255,255,.12); line-height: 1; margin-bottom: 16px;
+    }
+    .step h3 { color: #fff; font-size: 1rem; margin-bottom: 8px; }
+    .step p { color: rgba(255,255,255,.5); font-size: .88rem; line-height: 1.6; margin: 0; }
+    @media (max-width: 768px) { .steps-row { flex-direction: column; } .step { border-right: none; border-bottom: 1px solid rgba(255,255,255,.1); } .step:last-child { border-bottom: none; } }
+    .how-strip .section-label { color: rgba(255,255,255,.4); }
+    .how-strip h2 { color: #fff; }
+    .how-strip p.sub { color: rgba(255,255,255,.55); }
+
+    /* ── CTA strip ──────────────────────────────────────────── */
+    .cta-strip {
+      background:
+        radial-gradient(circle at 20% 50%, rgba(47,111,78,.15), transparent 55%),
+        radial-gradient(circle at 80% 50%, rgba(232,105,60,.1), transparent 55%),
+        var(--paper);
+      text-align: center;
+      padding: 80px 24px;
+      border-top: 1px solid var(--line);
+    }
+    .cta-strip h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 12px; }
+    .cta-strip p { color: var(--ink-soft); max-width: 440px; margin: 0 auto 28px; }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    footer {
+      background: var(--ink); color: rgba(255,255,255,.4);
+      font-size: .82rem; padding: 24px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+    }
+    footer .logo-foot { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,.7); font-weight: 600; font-family: var(--font-display); }
+    footer .logo-foot img { height: 24px; width: 24px; border-radius: 6px; }
+    footer nav a { color: rgba(255,255,255,.4); margin-left: 18px; font-size: .8rem; }
+    footer nav a:hover { color: rgba(255,255,255,.7); }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html" class="active">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ── Hero ── -->
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="eyebrow">Health & Wellness Platform</span>
+        <h1>Track your fitness.<br><em>Actually stick to it.</em></h1>
+        <p>Log meals from a live nutrition database, generate AI meal plans tuned to your goals, track workouts with calorie estimates, and watch everything trend in one dashboard.</p>
+        <div class="cta-row" id="heroCtaRow">
+          <a href="signup_page.html" class="btn-hero-primary">Get started free</a>
+          <a href="dashboard.html" class="btn-hero-secondary">See the dashboard →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Stats strip ── -->
+    <div class="stats-strip">
+      <div class="stats-inner">
+        <div class="stat-cell">
+          <span class="num">5<span>tools</span></span>
+          <span class="label">In one account</span>
+        </div>
+        <div class="stat-cell">
+          <span class="num">AI<span>+</span></span>
+          <span class="label">Meal planning</span>
+        </div>
+        <div class="stat-cell">
+          <span class="num">7<span>day</span></span>
+          <span class="label">Plans generated</span>
+        </div>
+        <div class="stat-cell">
+          <span class="num">0</span>
+          <span class="label">Spreadsheets needed</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Features bento ── -->
+    <section class="section" style="background: var(--paper);">
+      <div class="section-inner">
+        <p class="section-label">What's inside</p>
+        <h2>Five tools. One dashboard.</h2>
+        <p class="sub">Everything a serious fitness tracker needs — no fluff, no subscription traps.</p>
+
+        <div class="bento">
+
+          <!-- AI Meal Planner — big card with image -->
+          <div class="bento-card hero-card col-7">
+            <span class="card-eyebrow">AI-powered</span>
+            <h3>Smart Meal Planner</h3>
+            <p>Pick a cuisine, set your calorie goal, and get a real day-by-day plan with a grocery list in seconds.</p>
+            <a class="go-link" href="Ver1.html">Generate a plan →</a>
+          </div>
+
+          <!-- Calorie Tracker -->
+          <div class="bento-card img-card col-5">
+            <img src="images/calorie-tracker.webp" alt="Calorie tracking" />
+            <div class="img-overlay">
+              <h3>Calorie Tracker</h3>
+              <a href="calorie-tracker.html">Log today's meals →</a>
+            </div>
+          </div>
+
+          <!-- Progress Dashboard -->
+          <div class="bento-card col-4">
+            <span class="card-icon">📊</span>
+            <span class="card-eyebrow">Charts & trends</span>
+            <h3>Progress Dashboard</h3>
+            <p>Weight and calorie trends over time, so you can see what's actually working.</p>
+            <a class="go-link" href="dashboard.html">Open dashboard →</a>
+          </div>
+
+          <!-- Workout Tracker -->
+          <div class="bento-card col-4">
+            <span class="card-icon">🏋️</span>
+            <span class="card-eyebrow">Physics-based estimates</span>
+            <h3>Workout Tracker</h3>
+            <p>Log sets, reps, and weights. Calorie estimates use actual load mechanics — not just body weight.</p>
+            <a class="go-link" href="workout.html">Start a session →</a>
+          </div>
+
+          <!-- Smart Profile -->
+          <div class="bento-card accent-card col-4">
+            <span class="card-icon">⚡</span>
+            <span class="card-eyebrow">Auto-calculates TDEE</span>
+            <h3>Smart Profile</h3>
+            <p>Set your stats once. Your daily calorie target updates automatically as your weight changes.</p>
+            <a class="go-link" href="edit_profile.html">Edit profile →</a>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── How it works ── -->
+    <section class="section how-strip">
+      <div class="section-inner">
+        <p class="section-label">Getting started</p>
+        <h2>Set up in three steps</h2>
+        <p class="sub">No onboarding wizard. No required credit card. Just your numbers and your goals.</p>
+        <div class="steps-row">
+          <div class="step">
+            <div class="step-num">01</div>
+            <h3>Create your account</h3>
+            <p>Sign up with an email. We store your stats securely — height, weight, activity level.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <h3>Set your goal</h3>
+            <p>Lose fat, gain muscle, or maintain. Your TDEE and daily targets calculate instantly.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <h3>Start tracking</h3>
+            <p>Log meals, generate an AI meal plan, or jump straight into a workout session.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CTA ── -->
+    <section class="cta-strip">
+      <h2>Ready to take your fitness seriously?</h2>
+      <p>Free to use. No ads. Your data stays yours.</p>
+      <div class="cta-row" id="bottomCtaRow">
+        <a href="signup_page.html" class="btn accent" style="font-size:1rem; padding: 13px 30px;">Create free account</a>
+        <a href="login_page.html" class="btn secondary" style="font-size:1rem; padding: 13px 30px;">Sign in</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="logo-foot">
+      <img src="images/Logo.png" alt="FitFlex" />
+      FitFlex
+    </div>
+    <span>Built for people who actually go to the gym.</span>
+    <nav>
+      <a href="Ver1.html">Meal Planner</a>
+      <a href="workout.html">Workouts</a>
+      <a href="dashboard.html">Dashboard</a>
+    </nav>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (localStorage.getItem('fitflex_token')) {
+        document.getElementById('heroCtaRow').innerHTML = `
+          <a href="dashboard.html" class="btn-hero-primary">Go to your dashboard</a>
+          <a href="calorie-tracker.html" class="btn-hero-secondary">Log today's meals →</a>`;
+        document.getElementById('bottomCtaRow').innerHTML = `
+          <a href="dashboard.html" class="btn accent" style="font-size:1rem; padding:13px 30px;">Open dashboard</a>
+          <a href="Ver1.html" class="btn secondary" style="font-size:1rem; padding:13px 30px;">Generate meal plan</a>`;
+      }
+    });
+  </script>
+</body>
+</html>

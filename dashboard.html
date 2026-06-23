@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - FitFlex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="js/auth-nav.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <style>
+    .log-weight-row { display: flex; gap: 10px; align-items: flex-end; }
+    .log-weight-row .field { flex: 1; margin-bottom: 0; }
+    canvas { max-height: 280px; }
+    .chart-card .empty-state { padding: 60px 20px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" onclick="window.location.href='home_page.html'">
+      <img src="images/Logo.png" alt="FitFlex logo" />
+      FitFlex
+    </div>
+    <nav class="main-nav-wrap">
+      <div class="main-nav">
+        <a href="home_page.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="calorie-tracker.html">Calories</a>
+        <a href="Ver1.html">Meal Planner</a>
+        <a href="workout.html">Workouts</a>
+      </div>
+      <div class="auth-nav"></div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Progress Dashboard</h1>
+        <p class="lede">Your vitals, weight/BMI trend, and recent calorie intake, all in one view.</p>
+      </div>
+
+      <div class="vitals-strip" id="vitalsStrip">
+        <div class="vitals-chip"><span class="k">Current weight</span><span class="v">— <small>kg</small></span></div>
+        <div class="vitals-chip"><span class="k">BMI</span><span class="v">—</span></div>
+        <div class="vitals-chip"><span class="k">Daily TDEE</span><span class="v">— <small>kcal</small></span></div>
+        <div class="vitals-chip accent"><span class="k">Today's intake</span><span class="v">— <small>kcal</small></span></div>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <span class="eyebrow">Log entry</span>
+          <h3>Add today's weight</h3>
+          <div class="log-weight-row">
+            <div class="field">
+              <label for="weightInput">Weight (kg)</label>
+              <input type="number" id="weightInput" step="0.1" placeholder="e.g. 68.4" />
+            </div>
+            <button id="logWeightBtn">Log</button>
+          </div>
+          <p class="text-sm text-muted mt-1" id="logWeightMsg"></p>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">Workouts</span>
+          <h3>This week</h3>
+          <div class="data-row"><span class="label">Sessions logged</span><span class="value" id="weekSessions">0</span></div>
+          <div class="data-row"><span class="label">Est. calories burned</span><span class="value" id="weekBurned">0</span></div>
+          <a href="workout.html" class="btn secondary block mt-1">Log a workout →</a>
+        </div>
+      </div>
+
+      <div class="card chart-card mt-2">
+        <span class="eyebrow">Trend</span>
+        <h3>Weight & BMI over time</h3>
+        <div id="weightChartWrap"><canvas id="weightChart"></canvas></div>
+        <div id="weightEmpty" class="empty-state" style="display:none;">
+          <div class="big">📈</div>
+          Log your weight a few times to see your trend line here.
+        </div>
+      </div>
+
+      <div class="card chart-card mt-2">
+        <span class="eyebrow">Trend</span>
+        <h3>Daily calorie intake (last 14 days)</h3>
+        <div id="calorieChartWrap"><canvas id="calorieChart"></canvas></div>
+        <div id="calorieEmpty" class="empty-state" style="display:none;">
+          <div class="big">🍽️</div>
+          Log meals in the <a href="calorie-tracker.html">calorie tracker</a> to populate this chart.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let token = null;
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      token = requireAuth();
+      if (!token) return;
+
+      document.getElementById('logWeightBtn').addEventListener('click', logWeight);
+
+      await Promise.all([loadVitals(), loadWeightTrend(), loadCalorieTrend(), loadWeekWorkouts()]);
+    });
+
+    function authHeaders(extra = {}) {
+      return { Authorization: `Bearer ${token}`, ...extra };
+    }
+
+    async function loadVitals() {
+      try {
+        const [profileRes, tdeeRes, todayRes] = await Promise.all([
+          fetch('/api/user-profile', { headers: authHeaders() }),
+          fetch('/api/user-tdee', { headers: authHeaders() }),
+          fetch('/api/food-log', { headers: authHeaders() })
+        ]);
+        const profile = await profileRes.json();
+        const tdee = await tdeeRes.json();
+        const today = await todayRes.json();
+
+        const chips = document.querySelectorAll('#vitalsStrip .v');
+        chips[0].innerHTML = `${profile.weight || '—'} <small>kg</small>`;
+        if (profile.height && profile.weight) {
+          const m = profile.height / 100;
+          chips[1].textContent = (profile.weight / (m * m)).toFixed(1);
+        }
+        chips[2].innerHTML = `${tdee.tdee || '—'} <small>kcal</small>`;
+        const todayTotal = (today.entries || []).reduce((s, e) => s + e.calories, 0);
+        chips[3].innerHTML = `${todayTotal} <small>kcal</small>`;
+      } catch (err) {
+        console.error('loadVitals failed:', err);
+      }
+    }
+
+    async function loadWeekWorkouts() {
+      try {
+        const res = await fetch('/api/workout-history?limit=30', { headers: authHeaders() });
+        const data = await res.json();
+        const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const recent = (data.entries || []).filter(e => new Date(e.loggedAt).getTime() >= weekAgo);
+        document.getElementById('weekSessions').textContent = recent.length;
+        document.getElementById('weekBurned').textContent = recent.reduce((s, e) => s + (e.caloriesBurned || 0), 0);
+      } catch (err) {
+        console.error('loadWeekWorkouts failed:', err);
+      }
+    }
+
+    async function logWeight() {
+      const input = document.getElementById('weightInput');
+      const msg = document.getElementById('logWeightMsg');
+      const weight = parseFloat(input.value);
+      if (!weight || weight <= 0) { msg.textContent = 'Enter a valid weight.'; msg.style.color = 'var(--danger)'; return; }
+
+      try {
+        const res = await fetch('/api/log-weight', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ weight })
+        });
+        if (!res.ok) throw new Error('Failed to log weight');
+        msg.textContent = 'Logged!';
+        msg.style.color = 'var(--brand)';
+        input.value = '';
+        await Promise.all([loadVitals(), loadWeightTrend()]);
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Something went wrong.';
+        msg.style.color = 'var(--danger)';
+      }
+    }
+
+    async function loadWeightTrend() {
+      try {
+        const res = await fetch('/api/weight-history?limit=60', { headers: authHeaders() });
+        const data = await res.json();
+        const entries = data.entries || [];
+
+        if (entries.length < 2) {
+          document.getElementById('weightChartWrap').style.display = 'none';
+          document.getElementById('weightEmpty').style.display = 'block';
+          return;
+        }
+        document.getElementById('weightChartWrap').style.display = 'block';
+        document.getElementById('weightEmpty').style.display = 'none';
+
+        const labels = entries.map(e => new Date(e.loggedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+        const weights = entries.map(e => e.weight);
+        const bmis = entries.map(e => e.bmi);
+
+        if (typeof Chart === 'undefined') {
+          document.getElementById('weightChartWrap').style.display = 'none';
+          document.getElementById('weightEmpty').style.display = 'block';
+          document.getElementById('weightEmpty').innerHTML = '<div class="big">⚠️</div>Chart library failed to load — check your internet connection and refresh.';
+          return;
+        }
+
+        new Chart(document.getElementById('weightChart'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Weight (kg)', data: weights, borderColor: '#2f6f4e', backgroundColor: 'rgba(47,111,78,.12)', tension: .3, fill: true, yAxisID: 'y' },
+              { label: 'BMI', data: bmis, borderColor: '#e8693c', tension: .3, yAxisID: 'y1', borderDash: [5, 4] }
+            ]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              y: { position: 'left', title: { display: true, text: 'kg' } },
+              y1: { position: 'right', title: { display: true, text: 'BMI' }, grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      } catch (err) {
+        console.error('loadWeightTrend failed:', err);
+      }
+    }
+
+    async function loadCalorieTrend() {
+      try {
+        const res = await fetch('/api/food-log?range=14', { headers: authHeaders() });
+        const data = await res.json();
+        const series = data.series || [];
+
+        if (series.length === 0) {
+          document.getElementById('calorieChartWrap').style.display = 'none';
+          document.getElementById('calorieEmpty').style.display = 'block';
+          return;
+        }
+        document.getElementById('calorieChartWrap').style.display = 'block';
+        document.getElementById('calorieEmpty').style.display = 'none';
+
+        if (typeof Chart === 'undefined') {
+          document.getElementById('calorieChartWrap').style.display = 'none';
+          document.getElementById('calorieEmpty').style.display = 'block';
+          document.getElementById('calorieEmpty').innerHTML = '<div class="big">⚠️</div>Chart library failed to load — check your internet connection and refresh.';
+          return;
+        }
+
+        new Chart(document.getElementById('calorieChart'), {
+          type: 'bar',
+          data: {
+            labels: series.map(s => s.date.slice(5)),
+            datasets: [{ label: 'Calories', data: series.map(s => s.calories), backgroundColor: '#2f6f4e', borderRadius: 6 }]
+          },
+          options: { responsive: true, scales: { y: { title: { display: true, text: 'kcal' } } } }
+        });
+      } catch (err) {
+        console.error('loadCalorieTrend failed:', err);
+      }
+    }
+  </script>
+</body>
+</html>
