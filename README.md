@@ -5,13 +5,14 @@
 ![Node.js](https://img.shields.io/badge/Backend-Node.js%2018%2B-green?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/Database-MongoDB-brightgreen?style=for-the-badge&logo=mongodb&logoColor=white)
 ![Netlify](https://img.shields.io/badge/Deployed-Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
-![Gemini](https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
+![Groq](https://img.shields.io/badge/AI-Groq%20LLaMA%203.3-F55036?style=for-the-badge&logo=groq&logoColor=white)
+![Gemini](https://img.shields.io/badge/AI%20Fallback-Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
 
 ## 📌 Overview
 
 **FitFlex is a full-stack health and wellness web app** — built to replace the spreadsheets, generic calorie apps, and disconnected tools most people cobble together to manage their fitness.
 
-It connects five core features under one account: a live nutrition-backed calorie tracker, an AI meal planner powered by Google Gemini, a searchable exercise library with workout logging, a progress dashboard with trend charts, and a smart profile that auto-calculates your TDEE and adjusts calorie targets based on your goal.
+It connects five core features under one account: a live nutrition-backed calorie tracker, an AI meal planner powered by Groq (Llama 3.3 70B) with Google Gemini as fallback, a searchable exercise library with workout logging, a progress dashboard with trend charts, and a smart profile that auto-calculates your TDEE and adjusts calorie targets based on your goal.
 
 Deployed on Netlify with a serverless backend (Netlify Functions) and MongoDB Atlas for persistence.
 
@@ -27,9 +28,9 @@ Log meals by describing them in plain language — the tracker queries a live nu
 - **Per-meal organisation:** entries are bucketed into Breakfast, Lunch, Snacks, and Dinner
 - **Macro breakdown:** each entry shows calories, protein, carbs, and fat
 - **Goal-adjusted daily target:** the remaining-calorie counter isn't just your raw TDEE — it subtracts 500 kcal for weight loss goals and adds 300 kcal for muscle gain goals automatically
-- Works well for Indian home cooking (dosa, dal, roti) alongside packaged and international foods
+- Powered by a 3-layer pipeline: USDA FoodData Central (Layer 1) → Groq AI / Llama 3.3 70B for Indian home-cooked dishes (Layer 2) → Google Gemini fallback (Layer 3). Works great for Indian home cooking too. Be specific about quantity for best results.
 
-### 2. 🤖 AI Meal Planner (Google Gemini)
+### 2. 🤖 AI Meal Planner (Groq LLama)
 Generate a full multi-day meal plan tailored to your macros, cuisine preference, dietary restrictions, and fitness goal — in one click.
 
 | Parameter | Options |
@@ -94,7 +95,7 @@ Fitflex-App/
 ├── signup_page.html        ← Registration form
 ├── dashboard.html          ← Progress dashboard (weight/BMI/calorie charts)
 ├── calorie-tracker.html    ← Daily food log with USDA nutrition lookup
-├── Ver1.html               ← AI Meal Planner (Gemini-powered)
+├── Ver1.html               ← AI Meal Planner (Groq-powered)
 ├── workout.html            ← Exercise library + session builder + history
 ├── edit_profile.html       ← User profile, TDEE settings, BMI preview
 ├── css/
@@ -105,7 +106,7 @@ Fitflex-App/
 │   └── functions/          ← Serverless API endpoints (Node.js)
 ├── images/                 ← Logo, backgrounds, feature visuals
 ├── netlify.toml            ← Build config + /api/* redirect rules
-└── package.json            ← Dependencies (Mongoose, bcrypt, JWT, Gemini SDK)
+└── package.json            ← Dependencies (Mongoose, bcrypt, JWT, Groq SDK, Gemini SDK)
 ```
 
 ---
@@ -120,7 +121,7 @@ Fitflex-App/
 | **Backend** | Node.js 18+ — Netlify Serverless Functions |
 | **Database** | MongoDB Atlas via Mongoose |
 | **Auth** | JWT (`jsonwebtoken`) + bcrypt password hashing |
-| **AI** | Google Gemini (`@google/generative-ai`) |
+| **AI** | Groq (`llama-3.3-70b-versatile`, primary) + Google Gemini 2.5 Flash (fallback) |
 | **Nutrition API** | USDA FoodData Central |
 | **Deployment** | Netlify (static frontend + functions) |
 
@@ -148,6 +149,7 @@ Create a `.env` file in the root (already gitignored):
 ```env
 MONGODB_URI=your_mongodb_atlas_connection_string
 JWT_SECRET=your_jwt_secret_key
+GROQ_API_KEY=your_groq_api_key
 GEMINI_API_KEY=your_google_gemini_api_key
 ```
 
