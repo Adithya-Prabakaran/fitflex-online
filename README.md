@@ -1,14 +1,6 @@
-# 🏋️ FitFlex — Health & Wellness Tracker
+# FitFlex — Health & Wellness Tracker
 ### AI Meal Planning · Live Nutrition Data · Workout Logging · Progress Dashboard
-
-![HTML](https://img.shields.io/badge/Frontend-HTML%2FCSS%2FJS-orange?style=for-the-badge&logo=html5&logoColor=white)
-![Node.js](https://img.shields.io/badge/Backend-Node.js%2018%2B-green?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![MongoDB](https://img.shields.io/badge/Database-MongoDB-brightgreen?style=for-the-badge&logo=mongodb&logoColor=white)
-![Netlify](https://img.shields.io/badge/Deployed-Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
-![Groq](https://img.shields.io/badge/AI-Groq%20LLaMA%203.3-F55036?style=for-the-badge&logo=groq&logoColor=white)
-![Gemini](https://img.shields.io/badge/AI%20Fallback-Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
-
-## 📌 Overview
+## Overview
 
 **FitFlex is a full-stack health and wellness web app** — built to replace the spreadsheets, generic calorie apps, and disconnected tools most people cobble together to manage their fitness.
 
@@ -18,9 +10,9 @@ Deployed on Netlify with a serverless backend (Netlify Functions) and MongoDB At
 
 ---
 
-## 🚀 Features
+## Features
 
-### 1. 🍽️ Calorie Tracker (USDA FoodData Central + AI)
+### 1. Calorie Tracker (USDA FoodData Central + AI)
 Log meals by describing them in plain language — the tracker queries a live nutrition API to look up calories and macros for what you ate.
 
 - **Natural-language search:** type `"2 boiled eggs and a cup of rice"` and the analyzer breaks it into individual food items
@@ -30,7 +22,7 @@ Log meals by describing them in plain language — the tracker queries a live nu
 - **Goal-adjusted daily target:** the remaining-calorie counter isn't just your raw TDEE — it subtracts 500 kcal for weight loss goals and adds 300 kcal for muscle gain goals automatically
 - Powered by a 3-layer pipeline: USDA FoodData Central (Layer 1) → Groq AI / Llama 3.3 70B for Indian home-cooked dishes (Layer 2) → Google Gemini fallback (Layer 3). Works great for Indian home cooking too. Be specific about quantity for best results.
 
-### 2. 🤖 AI Meal Planner (Groq LLama)
+### 2. AI Meal Planner (Groq LLama)
 Generate a full multi-day meal plan tailored to your macros, cuisine preference, dietary restrictions, and fitness goal — in one click.
 
 | Parameter | Options |
@@ -50,7 +42,7 @@ Additional features:
 - Daily calorie target is pre-filled from your TDEE profile
 - AI disclaimer shown prominently — values are estimates, not medical advice
 
-### 3. 🏋️ Workout Tracker
+### 3. Workout Tracker
 Build a session from a real exercise library, log it, and review your history.
 
 - **Exercise library** sourced from a backend API — searchable by name and filterable by category (Strength, Cardio, Stretching, Plyometrics, Calisthenics, Olympic Weightlifting)
@@ -59,7 +51,7 @@ Build a session from a real exercise library, log it, and review your history.
 - **Workout history** panel shows recent sessions with exercise list and calorie burn summary
 - **Weekly summary** pulled into the dashboard: sessions logged this week + total estimated calories burned
 
-### 4. 📊 Progress Dashboard
+### 4. Progress Dashboard
 A single-view overview of your key health metrics and trends.
 
 - **Vitals strip:** current weight, BMI, daily TDEE, and today's calorie intake — all loaded live from the database
@@ -68,7 +60,7 @@ A single-view overview of your key health metrics and trends.
 - **Quick weight log:** add today's weight directly from the dashboard without going to the profile page
 - **Workout summary card:** this-week session count and estimated calories burned
 
-### 5. 👤 Smart Profile
+### 5. Smart Profile
 Your profile isn't just a settings page — it powers the calculations across every other tool.
 
 - Stores: name, email, age, gender, height, weight, activity level, fitness goal
@@ -86,7 +78,7 @@ Your profile isn't just a settings page — it powers the calculations across ev
 
 ---
 
-## 🗂️ Project Structure
+## Project Structure
 
 ```text
 Fitflex-App/
@@ -111,7 +103,7 @@ Fitflex-App/
 
 ---
 
-## ⚙️ Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
@@ -127,7 +119,7 @@ Fitflex-App/
 
 ---
 
-## ⚠️ Installation & Setup
+## Installation & Setup
 
 ### 1. Clone the repository
 
@@ -164,7 +156,7 @@ This starts the frontend and serverless functions together on `http://localhost:
 
 ---
 
-## 🌐 Deployment
+## Deployment
 
 The project is pre-configured for Netlify:
 
@@ -177,7 +169,7 @@ Push to your connected GitHub repo and Netlify handles the rest. Set your enviro
 
 ---
 
-## 📋 API Endpoints
+## API Endpoints
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
@@ -197,7 +189,7 @@ Push to your connected GitHub repo and Netlify handles the rest. Set your enviro
 
 ---
 
-## 🔮 Future Roadmap
+## Future Roadmap
 
 - [ ] **Barcode scanner** for instant packaged food lookup
 - [ ] **Water intake tracker** alongside the daily calorie log
