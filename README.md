@@ -69,7 +69,7 @@ Your profile isn't just a settings page — it powers the calculations across ev
 - Saving the profile **automatically logs today's weight** to the progress chart — no duplicate entry needed
 - Email is read-only after account creation to prevent identity conflicts
 
-### 6. 🔐 Auth System (JWT + bcrypt)
+### 6. Auth System (JWT + bcrypt)
 - **Sign-up** collects name, email, age, gender, and a strong password (enforced: uppercase + lowercase + digit + special character, 8+ chars)
 - Passwords hashed server-side with bcrypt before storage
 - **JWT tokens** stored in `localStorage`; every API call is authenticated via `Authorization: Bearer` header
